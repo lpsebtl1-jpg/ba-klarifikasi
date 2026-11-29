@@ -1,0 +1,2971 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generator &amp; Arsip Berita Acara Klarifikasi Teknis dan Negosiasi</title>
+  <style>
+    /* =====================================================================
+       VARIABEL TEMA & RESET DASAR
+       ===================================================================== */
+    :root {
+      --bg-app: #111827;
+      --bg-sidebar: #1f2937;
+      --bg-card: #374151;
+      --bg-input: #111827;
+      --border-ui: #4b5563;
+      --text-ui: #f9fafb;
+      --text-muted: #9ca3af;
+      --accent-blue: #2563eb;
+      --accent-blue-hover: #1d4ed8;
+      --accent-green: #059669;
+      --accent-green-hover: #047857;
+      --accent-red: #dc2626;
+      --accent-red-hover: #b91c1c;
+      --accent-indigo: #4f46e5;
+      --accent-indigo-hover: #4338ca;
+      --paper-width: 210mm;
+      --paper-min-height: 297mm;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-ui);
+    }
+
+    /* =====================================================================
+       LAYOUT UTAMA: SIDEBAR (~360PX) + AREA PRATINJAU A4
+       ===================================================================== */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    .editor-sidebar {
+      width: 360px;
+      min-width: 360px;
+      max-width: 360px;
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border-ui);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 20;
+    }
+
+    .editor-sidebar.is-collapsed {
+      width: 0;
+      min-width: 0;
+      max-width: 0;
+      border-right: none;
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      padding: 12px 14px;
+      background: #0f172a;
+      border-bottom: 1px solid var(--border-ui);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    .sidebar-title {
+      font-size: 13px;
+      font-weight: bold;
+      line-height: 1.3;
+      color: #ffffff;
+    }
+
+    .sidebar-subtitle {
+      font-size: 11px;
+      color: #93c5fd;
+      margin-top: 2px;
+    }
+
+    .action-toolbar {
+      padding: 10px 12px;
+      background: #111827;
+      border-bottom: 1px solid var(--border-ui);
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .btn-action {
+      border: none;
+      border-radius: 6px;
+      padding: 8px 8px;
+      font-size: 11.5px;
+      font-weight: bold;
+      color: #ffffff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-action:active {
+      transform: scale(0.98);
+    }
+
+    .btn-action:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-save { background: var(--accent-green); }
+    .btn-save:hover:not(:disabled) { background: var(--accent-green-hover); }
+
+    .btn-pdf { background: var(--accent-red); }
+    .btn-pdf:hover:not(:disabled) { background: var(--accent-red-hover); }
+
+    .btn-archive-top { background: #0284c7; }
+    .btn-archive-top:hover:not(:disabled) { background: #0369a1; }
+    .btn-archive-top.is-active {
+      background: #0369a1;
+      box-shadow: 0 0 0 2px #7dd3fc;
+    }
+
+    .btn-reset {
+      background: #4b5563;
+      padding: 8px;
+      font-size: 11px;
+    }
+    .btn-reset:hover:not(:disabled) { background: #6b7280; }
+
+    .sidebar-content {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-ui);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .panel-heading {
+      font-size: 11.5px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #93c5fd;
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(156, 163, 175, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field-group {
+      margin-bottom: 8px;
+    }
+
+    .field-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: bold;
+      color: #e5e7eb;
+      margin-bottom: 3px;
+    }
+
+    .input-ctrl,
+    .textarea-ctrl {
+      width: 100%;
+      background: var(--bg-input);
+      color: #ffffff;
+      border: 1px solid #6b7280;
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .input-ctrl:focus,
+    .textarea-ctrl:focus {
+      outline: none;
+      border-color: #60a5fa;
+    }
+
+    .textarea-ctrl {
+      resize: vertical;
+      min-height: 52px;
+      line-height: 1.35;
+    }
+
+    .grid-2-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .helper-note {
+      font-size: 10.5px;
+      color: #d1d5db;
+      background: rgba(17, 24, 39, 0.65);
+      border-left: 3px solid #3b82f6;
+      padding: 5px 7px;
+      border-radius: 4px;
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+
+    .logo-upload-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-mini-preview {
+      width: 38px;
+      height: 42px;
+      object-fit: contain;
+      background: #ffffff;
+      border-radius: 4px;
+      padding: 2px;
+      border: 1px solid #9ca3af;
+      flex-shrink: 0;
+    }
+
+    .btn-mini {
+      background: var(--accent-blue);
+      color: #ffffff;
+      border: none;
+      border-radius: 5px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .btn-mini:hover {
+      background: var(--accent-blue-hover);
+    }
+
+    .btn-mini-secondary {
+      background: #4b5563;
+    }
+
+    .btn-mini-secondary:hover {
+      background: #6b7280;
+    }
+
+    /* Tabel Input Kualifikasi di Sidebar */
+    .qual-edit-item {
+      background: #1f2937;
+      border: 1px solid #4b5563;
+      border-radius: 6px;
+      padding: 7px;
+      margin-bottom: 7px;
+    }
+
+    .qual-edit-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .qual-edit-title {
+      font-size: 10.5px;
+      font-weight: bold;
+      color: #f3f4f6;
+      margin-bottom: 5px;
+      line-height: 1.3;
+    }
+
+    /* Daftar Arsip */
+    .archive-box {
+      background: var(--bg-card);
+      border: 1px solid #4b5563;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .archive-box.is-highlighted {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+    }
+
+    .archive-head {
+      padding: 8px 10px;
+      background: #111827;
+      border-bottom: 1px solid #4b5563;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .archive-title {
+      font-size: 11.5px;
+      font-weight: bold;
+      color: #93c5fd;
+      text-transform: uppercase;
+    }
+
+    .archive-badge {
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: bold;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .btn-quick-save-mini {
+      background: #059669;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 10.5px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .btn-quick-save-mini:hover {
+      background: #047857;
+    }
+
+    .archive-body {
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .archive-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .archive-item {
+      background: #111827;
+      border: 1px solid #374151;
+      border-radius: 6px;
+      padding: 7px 8px;
+    }
+
+    .archive-item-cv {
+      font-size: 11.5px;
+      font-weight: bold;
+      color: #ffffff;
+    }
+
+    .archive-item-job {
+      font-size: 11px;
+      color: #d1d5db;
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .archive-item-meta {
+      font-size: 10px;
+      color: #9ca3af;
+      margin-top: 3px;
+    }
+
+    .archive-item-actions {
+      display: flex;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .btn-arc {
+      border: none;
+      border-radius: 4px;
+      padding: 3px 7px;
+      font-size: 10.5px;
+      font-weight: bold;
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    .btn-arc-load { background: #2563eb; }
+    .btn-arc-load:hover { background: #1d4ed8; }
+    .btn-arc-dup { background: #4b5563; }
+    .btn-arc-dup:hover { background: #6b7280; }
+    .btn-arc-del { background: #b91c1c; }
+    .btn-arc-del:hover { background: #991b1b; }
+
+    /* =====================================================================
+       AREA PRATINJAU KERTAS A4
+       ===================================================================== */
+    .preview-stage {
+      flex: 1;
+      min-width: 0;
+      padding: 20px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      overflow-x: auto;
+      background-color: #374151;
+      position: relative;
+    }
+
+    .floating-expand-btn {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 30;
+      background: #0f172a;
+      color: #ffffff;
+      border: 1px solid #60a5fa;
+      border-radius: 6px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      display: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .editor-sidebar.is-collapsed ~ .preview-stage .floating-expand-btn {
+      display: inline-block;
+    }
+
+    .a4-page {
+      width: var(--paper-width);
+      min-height: var(--paper-min-height);
+      background-color: #ffffff;
+      color: #000000;
+      padding: 13mm 15mm 14mm 15mm;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      position: relative;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 10.8pt;
+      line-height: 1.38;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       KOP SURAT HALAMAN 1
+       ===================================================================== */
+    .kop-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding-bottom: 5px;
+      border-bottom: 2px solid #000000;
+      position: relative;
+    }
+
+    .kop-logo-col {
+      width: 68px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .kop-logo-img {
+      width: 66px;
+      height: 66px;
+      object-fit: contain;
+      display: block;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    .kop-logo-img:hover {
+      outline: 1.5px dashed #2563eb;
+      outline-offset: 2px;
+    }
+
+    .kop-text-col {
+      width: fit-content;
+      max-width: calc(100% - 76px);
+      text-align: center;
+      color: #000000;
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    .kop-line-editable {
+      outline: none;
+      border-radius: 3px;
+      padding: 0 2px;
+      cursor: text;
+      border-bottom: 1px dashed rgba(37, 99, 235, 0.35);
+    }
+
+    .kop-line-editable:hover,
+    .kop-line-editable:focus {
+      background-color: rgba(59, 130, 246, 0.1);
+      border-bottom-color: #2563eb;
+    }
+
+    .doc-inline-editable {
+      outline: none;
+      border-radius: 3px;
+      padding: 0 2px;
+      cursor: text;
+      border-bottom: 1px dashed rgba(37, 99, 235, 0.35);
+    }
+
+    .doc-inline-editable:hover,
+    .doc-inline-editable:focus {
+      background-color: rgba(59, 130, 246, 0.1);
+      border-bottom-color: #2563eb;
+    }
+
+    .kop-line-1 {
+      font-size: 12.6pt;
+      font-weight: bold;
+      line-height: 1.22;
+      text-transform: uppercase;
+    }
+
+    .kop-line-2 {
+      font-size: 11.8pt;
+      font-weight: bold;
+      line-height: 1.22;
+      text-transform: uppercase;
+    }
+
+    .kop-line-3 {
+      font-size: 9.8pt;
+      font-weight: bold;
+      line-height: 1.24;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .kop-line-4 {
+      font-size: 11pt;
+      font-weight: bold;
+      line-height: 1.24;
+      text-transform: uppercase;
+    }
+
+    .kop-line-5 {
+      font-size: 8.9pt;
+      font-weight: normal;
+      line-height: 1.26;
+      margin-top: 1px;
+    }
+
+    /* =====================================================================
+       JUDUL, NOMOR & BLOK INFORMASI HALAMAN 1
+       ===================================================================== */
+    .doc-title-block {
+      text-align: center;
+      margin-top: 16px;
+      margin-bottom: 14px;
+    }
+
+    .doc-title-main {
+      font-size: 11.6pt;
+      font-weight: bold;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      line-height: 1.25;
+      text-transform: uppercase;
+    }
+
+    .doc-title-no {
+      font-size: 10.6pt;
+      font-weight: normal;
+      margin-top: 3px;
+      line-height: 1.25;
+    }
+
+    .meta-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 14px;
+      font-size: 10.8pt;
+      line-height: 1.35;
+    }
+
+    .meta-table td {
+      padding: 2px 0;
+      vertical-align: top;
+    }
+
+    .meta-label-cell {
+      width: 96px;
+      font-weight: normal;
+    }
+
+    .meta-colon-cell {
+      width: 14px;
+      text-align: center;
+    }
+
+    .meta-val-cell {
+      font-weight: normal;
+    }
+
+    .body-para {
+      font-size: 10.8pt;
+      line-height: 1.42;
+      margin: 0 0 11px 0;
+      text-align: left;
+    }
+
+    .lampiran-line {
+      font-size: 10.8pt;
+      font-weight: bold;
+      line-height: 1.42;
+      margin: 0 0 11px 0;
+      padding-left: 0;
+      text-align: left;
+    }
+
+    /* =====================================================================
+       BLOK TANDA TANGAN (HALAMAN 1 & HALAMAN 2)
+       ===================================================================== */
+    .sig-section-p1 {
+      margin-top: 48px;
+      width: 100%;
+    }
+
+    .sig-section-p2 {
+      margin-top: 38px;
+      width: 100%;
+    }
+
+    .sig-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .sig-col {
+      width: 50%;
+      vertical-align: top;
+      text-align: center;
+      padding: 0 12px;
+    }
+
+    .sig-role-title {
+      font-size: 10.8pt;
+      font-weight: bold;
+      line-height: 1.3;
+    }
+
+    .sig-vendor-top-name {
+      font-size: 10.8pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      line-height: 1.3;
+      margin-top: 2px;
+    }
+
+    .sig-space-p1 {
+      height: 102px;
+    }
+
+    .sig-space-p2 {
+      height: 92px;
+    }
+
+    .sig-line-box {
+      width: 225px;
+      margin: 0 auto;
+      border-bottom: 1.5px solid #000000;
+      padding-bottom: 2px;
+      min-height: 20px;
+    }
+
+    .sig-pejabat-name {
+      font-size: 10.8pt;
+      font-weight: bold;
+      line-height: 1.25;
+      display: inline-block;
+    }
+
+    .sig-nip-text {
+      font-size: 10pt;
+      font-weight: normal;
+      line-height: 1.25;
+      margin-top: 3px;
+    }
+
+    /* =====================================================================
+       HALAMAN 2: KLARIFIKASI TEKNIS & TABEL 8 BARIS
+       ===================================================================== */
+    .p2-heading {
+      text-align: center;
+      font-size: 11.6pt;
+      font-weight: bold;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      margin-top: 4px;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+    }
+
+    .qual-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      margin-top: 8px;
+      font-size: 10.2pt;
+      line-height: 1.28;
+    }
+
+    .qual-table th,
+    .qual-table td {
+      border: 1px solid #000000;
+      padding: 6px 7px;
+      vertical-align: middle;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    .qual-th-no {
+      width: 6%;
+      text-align: center;
+      font-weight: normal;
+    }
+
+    .qual-th-data {
+      width: 38%;
+      text-align: center;
+      font-weight: normal;
+    }
+
+    .qual-th-bu {
+      width: 36%;
+      text-align: center;
+      font-weight: normal;
+      padding: 0 !important;
+    }
+
+    .qual-bu-top {
+      padding: 5px 8px;
+      border-bottom: 1px solid #000000;
+      font-weight: normal;
+      font-size: 10.2pt;
+    }
+
+    .qual-bu-cv {
+      padding: 6px 8px;
+      font-weight: bold;
+      font-size: 9.8pt;
+      text-transform: uppercase;
+      line-height: 1.25;
+    }
+
+    .qual-th-ket {
+      width: 20%;
+      text-align: center;
+      font-weight: normal;
+    }
+
+    .qual-th-bu {
+      width: 31%;
+      text-align: center;
+      font-weight: normal;
+      padding: 0 !important;
+    }
+
+    .qual-bu-top {
+      padding: 5px 6px;
+      border-bottom: 1px solid #000000;
+      font-weight: normal;
+      font-size: 10.2pt;
+    }
+
+    .qual-bu-cv {
+      padding: 5px 6px;
+      font-weight: bold;
+      font-size: 9.8pt;
+      text-transform: uppercase;
+      line-height: 1.22;
+    }
+
+    .qual-th-ket {
+      width: 22%;
+      text-align: center;
+      font-weight: normal;
+    }
+
+    .qual-td-no {
+      text-align: center;
+      font-weight: normal;
+    }
+
+    .qual-td-data {
+      text-align: left;
+      font-style: italic;
+    }
+
+    .qual-td-center {
+      text-align: center;
+    }
+
+    /* =====================================================================
+       TOAST NOTIFIKASI
+       ===================================================================== */
+    .toast-banner {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #0f172a;
+      color: #ffffff;
+      border: 1px solid #38bdf8;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: bold;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      z-index: 999;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+
+    .toast-banner.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast-banner.is-error {
+      border-color: #f87171;
+      background: #450a0a;
+    }
+
+    /* =====================================================================
+       MASKOT ANIMASI KELINCI JOGET (INTERAKTIF & TIDAK IKUT TERCETAK)
+       ===================================================================== */
+    .bunny-stage {
+      position: fixed;
+      bottom: 16px;
+      right: 18px;
+      z-index: 45;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      user-select: none;
+    }
+
+    .bunny-bubble {
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      border: 1px solid #60a5fa;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 10.5px;
+      font-weight: bold;
+      margin-bottom: 4px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+      animation: bubbleFloat 2.4s ease-in-out infinite;
+    }
+
+    .bunny-card {
+      position: relative;
+      width: 96px;
+      height: 106px;
+      background: radial-gradient(circle at 50% 35%, rgba(59, 130, 246, 0.25), rgba(15, 23, 42, 0.85));
+      border: 1.5px solid rgba(96, 165, 250, 0.65);
+      border-radius: 18px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: visible;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .bunny-card:hover {
+      transform: scale(1.06);
+      border-color: #93c5fd;
+    }
+
+    .bunny-svg {
+      width: 82px;
+      height: 92px;
+      overflow: visible;
+      transform-origin: 50% 90%;
+      animation: bunnyKicauDance 0.68s ease-in-out infinite;
+    }
+
+    .bunny-stage.mode-jinjit .bunny-svg {
+      animation: bunnyJinjitBoger 0.44s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+    }
+
+    .bunny-stage.mode-jinjit .bunny-arm-left {
+      animation: armJinjitLeft 0.22s ease-in-out infinite alternate;
+    }
+
+    .bunny-stage.mode-jinjit .bunny-arm-right {
+      animation: armJinjitRight 0.22s ease-in-out infinite alternate;
+    }
+
+    .bunny-stage.mode-jinjit .bunny-leg-left,
+    .bunny-stage.mode-jinjit .bunny-leg-right {
+      animation: tiptoeBounce 0.22s ease-in-out infinite alternate;
+    }
+
+    .bunny-stage.mode-jinjit .bunny-shadow {
+      animation: shadowJinjit 0.44s ease-in-out infinite;
+    }
+
+    .kicau-bird {
+      transform-origin: 83px 26px;
+      animation: birdChirping 0.55s ease-in-out infinite alternate;
+    }
+
+    .bunny-stage.mode-jinjit .kicau-bird {
+      animation: birdHyped 0.3s ease-in-out infinite alternate;
+    }
+
+    .bunny-stage.is-minimized .bunny-card,
+    .bunny-stage.is-minimized .bunny-bubble {
+      display: none;
+    }
+
+    .bunny-ear-left {
+      transform-origin: 39px 34px;
+      animation: earWiggleLeft 0.75s ease-in-out infinite alternate;
+    }
+
+    .bunny-ear-right {
+      transform-origin: 61px 34px;
+      animation: earWiggleRight 0.75s ease-in-out infinite alternate;
+    }
+
+    .bunny-arm-left {
+      transform-origin: 34px 58px;
+      animation: armGrooveLeft 0.38s ease-in-out infinite alternate;
+    }
+
+    .bunny-arm-right {
+      transform-origin: 66px 58px;
+      animation: armGrooveRight 0.38s ease-in-out infinite alternate;
+    }
+
+    .bunny-shadow {
+      transform-origin: 50px 93px;
+      animation: shadowPulse 0.68s ease-in-out infinite;
+    }
+
+    .music-note {
+      position: absolute;
+      font-size: 13px;
+      font-weight: bold;
+      color: #fde047;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      animation: noteRise 1.6s ease-out infinite;
+    }
+
+    .music-note.n1 { top: 8px; left: 10px; animation-delay: 0s; }
+    .music-note.n2 { top: 4px; right: 12px; color: #38bdf8; animation-delay: 0.55s; }
+    .music-note.n3 { top: 18px; left: 4px; color: #f472b6; animation-delay: 1.1s; }
+
+    .bunny-toggle-btn {
+      margin-top: 5px;
+      background: rgba(15, 23, 42, 0.88);
+      color: #cbd5e1;
+      border: 1px solid #475569;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 10px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .bunny-toggle-btn:hover {
+      color: #ffffff;
+      border-color: #60a5fa;
+    }
+
+    @keyframes bunnyKicauDance {
+      0% { transform: translateY(0) rotate(-7deg) scaleY(0.95); }
+      25% { transform: translateY(-6px) rotate(-2deg) scaleY(1.03); }
+      50% { transform: translateY(-1px) rotate(7deg) scaleY(0.96); }
+      75% { transform: translateY(-7px) rotate(2deg) scaleY(1.03); }
+      100% { transform: translateY(0) rotate(-7deg) scaleY(0.95); }
+    }
+
+    @keyframes bunnyJinjitBoger {
+      0% { transform: translateY(-2px) scaleY(1.04) rotate(-9deg); }
+      25% { transform: translateY(-14px) scaleY(1.08) rotate(0deg); }
+      50% { transform: translateY(-2px) scaleY(1.04) rotate(9deg); }
+      75% { transform: translateY(-14px) scaleY(1.08) rotate(0deg); }
+      100% { transform: translateY(-2px) scaleY(1.04) rotate(-9deg); }
+    }
+
+    @keyframes armJinjitLeft {
+      0% { transform: rotate(-58deg) translateY(-2px); }
+      100% { transform: rotate(22deg); }
+    }
+
+    @keyframes armJinjitRight {
+      0% { transform: rotate(58deg) translateY(-2px); }
+      100% { transform: rotate(-22deg); }
+    }
+
+    @keyframes tiptoeBounce {
+      0% { transform: translateY(0) scaleY(1); }
+      100% { transform: translateY(-3px) scaleY(1.18); }
+    }
+
+    @keyframes shadowJinjit {
+      0%, 50%, 100% { transform: scaleX(0.75); opacity: 0.38; }
+      25%, 75% { transform: scaleX(0.52); opacity: 0.2; }
+    }
+
+    @keyframes birdChirping {
+      0% { transform: translateY(0) rotate(-8deg); }
+      100% { transform: translateY(-5px) rotate(10deg); }
+    }
+
+    @keyframes birdHyped {
+      0% { transform: translateY(-2px) rotate(-16deg) scale(1.06); }
+      100% { transform: translateY(-9px) rotate(16deg) scale(1.12); }
+    }
+
+    @keyframes earWiggleLeft {
+      0% { transform: rotate(-10deg); }
+      100% { transform: rotate(8deg); }
+    }
+
+    @keyframes earWiggleRight {
+      0% { transform: rotate(10deg); }
+      100% { transform: rotate(-8deg); }
+    }
+
+    @keyframes armGrooveLeft {
+      0% { transform: rotate(-28deg); }
+      100% { transform: rotate(18deg); }
+    }
+
+    @keyframes armGrooveRight {
+      0% { transform: rotate(28deg); }
+      100% { transform: rotate(-18deg); }
+    }
+
+    @keyframes shadowPulse {
+      0% { transform: scaleX(1); opacity: 0.45; }
+      50% { transform: scaleX(0.76); opacity: 0.25; }
+      100% { transform: scaleX(1); opacity: 0.45; }
+    }
+
+    @keyframes noteRise {
+      0% { transform: translateY(4px) scale(0.7); opacity: 0; }
+      35% { opacity: 1; }
+      100% { transform: translateY(-22px) scale(1.15); opacity: 0; }
+    }
+
+    @keyframes bubbleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+
+    /* =====================================================================
+       MEDIA PRINT (CETAK A4 2 HALAMAN BERSIH)
+       ===================================================================== */
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        background: #ffffff !important;
+        width: 210mm;
+      }
+
+      .editor-sidebar,
+      .floating-expand-btn,
+      .toast-banner,
+      .bunny-stage {
+        display: none !important;
+      }
+
+      .app-shell {
+        display: block;
+      }
+
+      .preview-stage {
+        padding: 0 !important;
+        margin: 0 !important;
+        gap: 0 !important;
+        background: #ffffff !important;
+        display: block;
+      }
+
+      .a4-page {
+        width: 210mm !important;
+        min-height: 297mm !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 13mm 15mm 14mm 15mm !important;
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .a4-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+
+    /* =====================================================================
+       RESPONSIF MOBILE / TABLET
+       ===================================================================== */
+    @media (max-width: 900px) {
+      .app-shell {
+        flex-direction: column;
+      }
+
+      .editor-sidebar {
+        width: 100%;
+        min-width: 100%;
+        max-width: 100%;
+        height: auto;
+        position: static;
+        border-right: none;
+        border-bottom: 2px solid var(--border-ui);
+      }
+
+      .preview-stage {
+        padding: 12px 8px 32px;
+      }
+
+      .a4-page {
+        zoom: 0.45;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ===================================================================
+         PANEL KONTROL & ARSIP (SIDEBAR ~360PX)
+         =================================================================== -->
+    <aside id="editorSidebar" class="editor-sidebar">
+      <div class="sidebar-header">
+        <div>
+          <div class="sidebar-title">Editor Berita Acara Klarifikasi</div>
+          <div class="sidebar-subtitle">Sinkronisasi Otomatis &amp; Arsip Lokal</div>
+        </div>
+        <button type="button" class="btn-mini btn-mini-secondary" onclick="toggleSidebar(true)">Sembunyikan</button>
+      </div>
+
+      <div class="action-toolbar">
+        <button type="button" id="btnSaveArchiveTop" class="btn-action btn-save" onclick="saveArchiveRecord(true)">
+          <span>Simpan Arsip</span>
+        </button>
+        <button type="button" id="btnExportPdf" class="btn-action btn-pdf" onclick="exportDocumentPDF()">
+          <span id="btnExportPdfLabel">Export PDF</span>
+        </button>
+        <button type="button" id="btnOpenArchiveBar" class="btn-action btn-archive-top" onclick="openArchiveBar()">
+          <span>Arsip Data (<span id="topArchiveCount">0</span>)</span>
+        </button>
+        <button type="button" class="btn-action btn-reset" onclick="resetDefaultData()">
+          <span>Reset Format Awal</span>
+        </button>
+      </div>
+
+      <div class="sidebar-content">
+        <!-- 1. DATA UTAMA (SINKRON OTOMATIS) -->
+        <section class="panel-box">
+          <div class="panel-heading">1. Data Utama (Otomatis Sinkron)</div>
+
+          <div class="field-group">
+            <label class="field-label" for="inputNamaCV">Nama Penyedia / CV (Otomatis)</label>
+            <input type="text" id="inputNamaCV" class="input-ctrl" oninput="window.syncAllFields()" placeholder="SANDY ALFARIZI BERSAUDARA">
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="inputPekerjaan">Nama Paket Pekerjaan (Otomatis)</label>
+            <input type="text" id="inputPekerjaan" class="input-ctrl" oninput="window.syncAllFields()" placeholder="Lanjutan Pembangunan Aula Baperida">
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="inputNomorSurat">Nomor Berita Acara / Surat (Otomatis)</label>
+            <input type="text" id="inputNomorSurat" class="input-ctrl" oninput="window.syncAllFields()" placeholder="No. 027/bakn- /PL/CK/PUPR/2026">
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="inputTanggal">Tanggal Pelaksanaan (Otomatis)</label>
+            <input type="date" id="inputTanggal" class="input-ctrl" oninput="window.syncAllFields()">
+          </div>
+
+          <div class="grid-2-col field-group">
+            <div>
+              <label class="field-label" for="inputJamMulai">Jam Mulai (WITA)</label>
+              <input type="text" id="inputJamMulai" class="input-ctrl" oninput="window.syncAllFields()" placeholder="09.00">
+            </div>
+            <div>
+              <label class="field-label" for="inputJamSelesai">Jam Selesai (WITA)</label>
+              <input type="text" id="inputJamSelesai" class="input-ctrl" oninput="window.syncAllFields()" placeholder="15.00">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="inputTahunAnggaran">Tahun Anggaran (Otomatis)</label>
+            <input type="text" id="inputTahunAnggaran" class="input-ctrl" oninput="window.syncAllFields()" placeholder="2026">
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="inputKopDinas">Nama Instansi / Dinas (Dapat Diedit)</label>
+            <input type="text" id="inputKopDinas" class="input-ctrl" oninput="window.syncAllFields()" placeholder="PEJABAT PENGADAAN DINAS PEKERJAAN UMUM DAN PENATAAN RUANG">
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="inputNamaPejabat">Nama Pejabat Pengadaan</label>
+            <input type="text" id="inputNamaPejabat" class="input-ctrl" oninput="window.syncAllFields()">
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="inputNipPejabat">NIP Pejabat Pengadaan</label>
+            <input type="text" id="inputNipPejabat" class="input-ctrl" oninput="window.syncAllFields()">
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Logo Kop Surat (Ganti / Upload)</label>
+            <div class="logo-upload-row">
+              <img id="sidebarLogoPreview" class="logo-mini-preview" alt="Preview Logo">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-mini" onclick="document.getElementById('inputLogoFile').click()">Ganti Logo</button>
+                <button type="button" class="btn-mini btn-mini-secondary" onclick="window.resetLogoDefault()">Logo Awal</button>
+              </div>
+              <input type="file" id="inputLogoFile" accept="image/*" style="display:none;" onchange="window.handleLogoChange(event)">
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. DATA ARSIP TERSIMPAN (LOCALSTORAGE) -->
+        <section id="archiveSection" class="archive-box">
+          <div class="archive-head">
+            <span class="archive-title">Data Arsip Tersimpan</span>
+            <div style="display:flex; align-items:center; gap:5px;">
+              <button type="button" class="btn-quick-save-mini" onclick="saveArchiveRecord(true)">+ Simpan</button>
+              <span id="archiveCountBadge" class="archive-badge">0</span>
+            </div>
+          </div>
+          <div class="archive-body">
+            <div id="archiveStatusBar" style="font-size:10px;color:#93c5fd;display:flex;justify-content:space-between;align-items:center;">
+              <span id="archiveLastSavedText">Siap menyimpan data arsip</span>
+              <span id="archiveTotalSummary">0 berkas</span>
+            </div>
+            <input type="text" id="archiveSearchBox" class="input-ctrl" oninput="renderArchiveList()" placeholder="Cari CV, pekerjaan, tanggal...">
+            <div id="archiveListContainer" class="archive-list"><div style="font-size: 11px; color: rgb(156, 163, 175); padding: 6px 2px;">Belum ada data arsip tersimpan.</div></div>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- ===================================================================
+         AREA PRATINJAU DOKUMEN A4 (HALAMAN 1 & HALAMAN 2)
+         =================================================================== -->
+    <main class="preview-stage">
+      <button type="button" class="floating-expand-btn" onclick="toggleSidebar(false)">Tampilkan Panel Edit &amp; Arsip</button>
+
+      <!-- HALAMAN 1 -->
+      <article id="a4Page1" class="a4-page">
+        <header class="kop-wrapper">
+          <div class="kop-logo-col">
+            <img id="page1LogoImg" class="kop-logo-img" title="Klik untuk ganti logo" onclick="document.getElementById('inputLogoFile').click()" alt="Logo Instansi" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20140%20138%22%3E%3Cpolygon%20points%3D%2270%2C6%20132%2C50%20108%2C128%2032%2C128%208%2C50%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%23facc15%22%20stroke-width%3D%226%22%2F%3E%3Cpolygon%20points%3D%2270%2C10%20128%2C51%20105%2C125%2035%2C125%2012%2C51%22%20fill%3D%22none%22%20stroke%3D%22%231e1b4b%22%20stroke-width%3D%223.5%22%2F%3E%3Cpolygon%20points%3D%2270%2C38%2083%2C46%2080%2C82%2070%2C92%2060%2C82%2057%2C46%22%20fill%3D%22%2318181b%22%20stroke%3D%22%23000000%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M70%2C45%20C73%2C53%2074%2C64%2070%2C74%20C66%2C64%2067%2C53%2070%2C45%20Z%22%20fill%3D%22%23ffffff%22%2F%3E%3Crect%20x%3D%2268%22%20y%3D%2274%22%20width%3D%224%22%20height%3D%2210%22%20rx%3D%221.5%22%20fill%3D%22%23facc15%22%2F%3E%3Cpath%20d%3D%22M52%2C102%20C35%2C88%2032%2C62%2048%2C34%22%20fill%3D%22none%22%20stroke%3D%22%2315803d%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2243%22%20cy%3D%2284%22%20r%3D%223.5%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%2315803d%22%20stroke-width%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%2239%22%20cy%3D%2270%22%20r%3D%223.5%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%2315803d%22%20stroke-width%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2255%22%20r%3D%223.5%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%2315803d%22%20stroke-width%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%2245%22%20cy%3D%2242%22%20r%3D%223%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%2315803d%22%20stroke-width%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%2247%22%20cy%3D%2277%22%20r%3D%222.5%22%20fill%3D%22%23dc2626%22%2F%3E%3Ccircle%20cx%3D%2244%22%20cy%3D%2263%22%20r%3D%222.5%22%20fill%3D%22%23dc2626%22%2F%3E%3Ccircle%20cx%3D%2246%22%20cy%3D%2249%22%20r%3D%222.5%22%20fill%3D%22%23dc2626%22%2F%3E%3Cpath%20d%3D%22M88%2C102%20C105%2C88%20108%2C62%2092%2C34%22%20fill%3D%22none%22%20stroke%3D%22%23ca8a04%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cellipse%20cx%3D%2297%22%20cy%3D%2284%22%20rx%3D%222.5%22%20ry%3D%224.5%22%20transform%3D%22rotate(25%2097%2084)%22%20fill%3D%22%23facc15%22%20stroke%3D%22%23854d0e%22%20stroke-width%3D%221%22%2F%3E%3Cellipse%20cx%3D%22100%22%20cy%3D%2271%22%20rx%3D%222.5%22%20ry%3D%224.5%22%20transform%3D%22rotate(15%20100%2071)%22%20fill%3D%22%23facc15%22%20stroke%3D%22%23854d0e%22%20stroke-width%3D%221%22%2F%3E%3Cellipse%20cx%3D%22100%22%20cy%3D%2258%22%20rx%3D%222.5%22%20ry%3D%224.5%22%20transform%3D%22rotate(5%20100%2058)%22%20fill%3D%22%23facc15%22%20stroke%3D%22%23854d0e%22%20stroke-width%3D%221%22%2F%3E%3Cellipse%20cx%3D%2296%22%20cy%3D%2245%22%20rx%3D%222.5%22%20ry%3D%224.5%22%20transform%3D%22rotate(-12%2096%2045)%22%20fill%3D%22%23facc15%22%20stroke%3D%22%23854d0e%22%20stroke-width%3D%221%22%2F%3E%3Cellipse%20cx%3D%2291%22%20cy%3D%2236%22%20rx%3D%222.2%22%20ry%3D%224%22%20transform%3D%22rotate(-25%2091%2036)%22%20fill%3D%22%23facc15%22%20stroke%3D%22%23854d0e%22%20stroke-width%3D%221%22%2F%3E%3Cpath%20d%3D%22M40%2C104%20Q70%2C113%20100%2C104%20L96%2C116%20Q70%2C124%2044%2C116%20Z%22%20fill%3D%22%23dc2626%22%20stroke%3D%22%23000000%22%20stroke-width%3D%221.5%22%2F%3E%3Ctext%20x%3D%2270%22%20y%3D%22114.5%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2C%20sans-serif%22%20font-size%3D%228.5%22%20font-weight%3D%22bold%22%20fill%3D%22%23ffffff%22%20letter-spacing%3D%220.4%22%3ESELIDAH%3C%2Ftext%3E%3C%2Fsvg%3E">
+          </div>
+          <div id="p1KopTextCol" class="kop-text-col" style="text-align: center;">
+            <div id="p1KopPemkab" class="kop-line-1">PEMERINTAH KABUPATEN BARITO KUALA</div>
+            <div id="p1KopUnit" class="kop-line-2">UKPBJ KABUPATEN BARITO KUALA</div>
+            <div id="p1KopDinas" class="kop-line-3 kop-line-editable" contenteditable="true" oninput="window.syncKopFromPreview()">PEJABAT PENGADAAN DINAS PEKERJAAN UMUM DAN PENATAAN RUANG</div>
+            <div id="p1KopWilayah" class="kop-line-4">KAB. BARITO KUALA TAHUN ANGGARAN 2026</div>
+            <div id="p1KopAlamat" class="kop-line-5">Jalan Pangeran Antasari No.1 Marabahan Telp. 0511 – 4799152 Fax. 0511 – 4799039</div>
+          </div>
+        </header>
+
+        <div class="doc-title-block">
+          <div class="doc-title-main">BERITA ACARA KLARIFIKASI TEKNIS DAN NEGOSIASI</div>
+          <div id="p1NomorSurat" class="doc-title-no doc-inline-editable" contenteditable="true" oninput="window.syncInlineField('p1NomorSurat', 'nomorSurat')">No. 027/bakn- /PL/CK/PUPR/2026</div>
+        </div>
+
+        <table class="meta-table">
+          <tbody>
+            <tr>
+              <td class="meta-label-cell">Pekerjaan</td>
+              <td class="meta-colon-cell">:</td>
+              <td class="meta-val-cell"><strong id="p1MetaPekerjaan" class="doc-inline-editable" contenteditable="true" oninput="window.syncInlineField('p1MetaPekerjaan', 'pekerjaan')">Lanjutan Pembangunan Aula Baperida</strong></td>
+            </tr>
+            <tr>
+              <td class="meta-label-cell">Lokasi</td>
+              <td class="meta-colon-cell">:</td>
+              <td id="p1MetaLokasi" class="meta-val-cell">Sekretariat PPBJ Kab. Barito Kuala</td>
+            </tr>
+            <tr>
+              <td class="meta-label-cell">Tanggal</td>
+              <td class="meta-colon-cell">:</td>
+              <td id="p1MetaTanggal" class="meta-val-cell doc-inline-editable" contenteditable="true" oninput="window.syncTanggalInline()">Senin, 16 November 2026</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p id="p1ParaPembuka" class="body-para">
+          Pada hari ini <strong id="p1Hari">Senin</strong> tanggal <strong id="p1TglTerbilang">Enam Belas</strong> bulan <strong id="p1Bulan">November</strong> Tahun <strong id="p1ThnTerbilang">Dua Ribu Dua Puluh Enam</strong> pada Jam <strong id="p1JamMulai" class="doc-inline-editable" contenteditable="true" oninput="window.syncInlineField('p1JamMulai', 'jamMulai')">09.00</strong> WITA sampai dengan jam <strong id="p1JamSelesai" class="doc-inline-editable" contenteditable="true" oninput="window.syncInlineField('p1JamSelesai', 'jamSelesai')">15.00</strong> WITA, Pejabat pengadaan untuk pekerjaan <strong id="p1Pekerjaan">Lanjutan Pembangunan Aula Baperida</strong> Tahun Anggaran <strong id="p1TahunAnggaran" class="doc-inline-editable" contenteditable="true" oninput="window.syncInlineField('p1TahunAnggaran', 'tahunAnggaran')">2026</strong> yang bertanda tangan dibawah ini hadir dan telah melakukan pembuktian Administrasi yang dihadiri oleh Pejabat Pengadaan Pengadaan dan Penyedia
+        </p>
+
+        <p class="lampiran-line">Daftar Pembuktian Klarifikasi Terlampir</p>
+
+        <p class="body-para">
+          Demikian Berita Acara Pembuktian Klarifikasi ini dibuat dalam rangkap 1 (Satu) untuk dipergunakan selanjutnya serta untuk kepentingan administrasi/dokumen kegiatan Pelelangan Ini
+        </p>
+
+        <div class="sig-section-p1">
+          <table class="sig-table">
+            <tbody>
+              <tr>
+                <td class="sig-col">
+                  <div id="p1SigVendorName" class="sig-vendor-top-name doc-inline-editable" contenteditable="true" oninput="window.syncInlineField('p1SigVendorName', 'namaCV')">SANDY ALFARIZI BERSAUDARA</div>
+                  <div class="sig-space-p1"></div>
+                  <div class="sig-line-box"></div>
+                </td>
+                <td class="sig-col">
+                  <div class="sig-role-title">Pejabat Pengadaan</div>
+                  <div class="sig-space-p1"></div>
+                  <div class="sig-line-box">
+                    <span id="p1SigPejabatName" class="sig-pejabat-name">HAIRANI, S. Kom</span>
+                  </div>
+                  <div id="p1SigPejabatNip" class="sig-nip-text">NIP. 19770501200701 1 008</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- HALAMAN 2 -->
+      <article id="a4Page2" class="a4-page">
+        <div class="p2-heading">KLARIFIKASI TEKNIS</div>
+
+        <p class="body-para">
+          Pada hari ini <strong id="p2Hari">Senin</strong> tanggal <strong id="p2TglTerbilang">Enam Belas</strong> bulan <strong id="p2Bulan">November</strong> Tahun <strong id="p2ThnTerbilang">Dua Ribu Dua Puluh Enam</strong>, bertempat di <span id="p2Ruang">Ruang Sekretariat UKPBJ Kabupaten Barito Kuala</span> telah melakukan pembuktian/ Klarifikasi terhadap Dokumen Kualifikasi untuk paket pekerjaan <strong id="p2Pekerjaan">Lanjutan Pembangunan Aula Baperida</strong>
+        </p>
+
+        <p class="body-para" style="margin-bottom: 6px;">
+          dengan hasil sebagai berikut :
+        </p>
+
+        <table class="qual-table">
+          <thead>
+            <tr>
+              <th class="qual-th-no">No</th>
+              <th class="qual-th-data">Data Kualifikasi yang dibuktikan</th>
+              <th class="qual-th-bu">
+                <div class="qual-bu-top">Badan Usaha</div>
+                <div id="p2TableHeaderCV" class="qual-bu-cv doc-inline-editable" contenteditable="true" oninput="window.syncInlineField('p2TableHeaderCV', 'namaCV')">CV SANDY ALFARIZI BERSAUDARA</div>
+              </th>
+              <th class="qual-th-ket">Ket</th>
+            </tr>
+          </thead>
+          <tbody id="p2QualTableBody"><tr><td class="qual-td-no">1</td><td class="qual-td-data">SBU</td><td class="qual-td-center"></td><td class="qual-td-center"></td></tr><tr><td class="qual-td-no">2</td><td class="qual-td-data">NPWP</td><td class="qual-td-center"></td><td class="qual-td-center"></td></tr><tr><td class="qual-td-no">3</td><td class="qual-td-data">Telah Memenuhi kewajiban perpajakan tahun pajak terakhir</td><td class="qual-td-center"></td><td class="qual-td-center"></td></tr><tr><td class="qual-td-no">4</td><td class="qual-td-data">Yang bersangkutan dan manajemennya tidak dalam pengawasan pengadilan, tidak pailit, dan kegiatan usahanya tidak sedang dihentikan</td><td class="qual-td-center"></td><td class="qual-td-center"></td></tr><tr><td class="qual-td-no">5</td><td class="qual-td-data">Tidak Masuk dalam Daftar Hitam</td><td class="qual-td-center"></td><td class="qual-td-center"></td></tr><tr><td class="qual-td-no">6</td><td class="qual-td-data">Pengalaman Pekerjaan</td><td class="qual-td-center"></td><td class="qual-td-center"></td></tr><tr><td class="qual-td-no">7</td><td class="qual-td-data">Tenaga Ahli</td><td class="qual-td-center"></td><td class="qual-td-center"></td></tr><tr><td class="qual-td-no">8</td><td class="qual-td-data">Daftar Peralatan Utama</td><td class="qual-td-center"></td><td class="qual-td-center"></td></tr></tbody>
+        </table>
+
+        <div class="sig-section-p2">
+          <table class="sig-table">
+            <tbody>
+              <tr>
+                <td class="sig-col">
+                  <div id="p2SigVendorName" class="sig-vendor-top-name doc-inline-editable" contenteditable="true" oninput="window.syncInlineField('p2SigVendorName', 'namaCV')">CV SANDY ALFARIZI BERSAUDARA</div>
+                  <div class="sig-space-p2"></div>
+                  <div class="sig-line-box"></div>
+                </td>
+                <td class="sig-col">
+                  <div class="sig-role-title">Pejabat Pengadaan</div>
+                  <div class="sig-space-p2"></div>
+                  <div class="sig-line-box">
+                    <span id="p2SigPejabatName" class="sig-pejabat-name">HAIRANI, S. Kom</span>
+                  </div>
+                  <div id="p2SigPejabatNip" class="sig-nip-text">NIP. 19770501200701 1 008</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <!-- MASKOT ANIMASI KELINCI JOGET -->
+  <div id="bunnyStage" class="bunny-stage mode-kicau" aria-hidden="true">
+    <div id="bunnyBubble" class="bunny-bubble">Joget Kicau Mania! 🐦🎶</div>
+    <div class="bunny-card" title="Klik kelinci untuk ganti ke Joget Jinjit Boger / Kicau Mania!" onclick="window.toggleBunnyGroove()">
+      <span class="music-note n1">♪</span>
+      <span class="music-note n2">♫</span>
+      <span class="music-note n3">♩</span>
+      <svg class="bunny-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <!-- Bayangan lantai -->
+        <ellipse class="bunny-shadow" cx="50" cy="93" rx="22" ry="4.5" fill="#000000"/>
+        <!-- Burung Kicau Mania Pendamping -->
+        <g class="kicau-bird">
+          <ellipse cx="84" cy="25" rx="7" ry="5.5" fill="#facc15" stroke="#1e293b" stroke-width="1.5"/>
+          <circle cx="88" cy="21" r="4.2" fill="#fde047" stroke="#1e293b" stroke-width="1.5"/>
+          <polygon points="92,20 96,21.5 92,23" fill="#f97316"/>
+          <circle cx="89" cy="20.5" r="1" fill="#0f172a"/>
+          <path d="M77,25 L72,22 L75,27 Z" fill="#eab308" stroke="#1e293b" stroke-width="1.2"/>
+        </g>
+        <!-- Telinga Kiri -->
+        <g class="bunny-ear-left">
+          <ellipse cx="39" cy="20" rx="6.5" ry="16" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <ellipse cx="39" cy="21" rx="3.2" ry="11" fill="#fda4af"/>
+        </g>
+        <!-- Telinga Kanan -->
+        <g class="bunny-ear-right">
+          <ellipse cx="61" cy="20" rx="6.5" ry="16" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <ellipse cx="61" cy="21" rx="3.2" ry="11" fill="#fda4af"/>
+        </g>
+        <!-- Tangan Kiri & Kanan -->
+        <g class="bunny-arm-left">
+          <ellipse cx="29" cy="58" rx="8" ry="4.5" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+        </g>
+        <g class="bunny-arm-right">
+          <ellipse cx="71" cy="58" rx="8" ry="4.5" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+        </g>
+        <!-- Badan -->
+        <ellipse cx="50" cy="67" rx="16" ry="18" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+        <ellipse cx="50" cy="69" rx="9" ry="11" fill="#fce7f3"/>
+        <!-- Kaki (Bisa Jinjit Boger) -->
+        <g class="bunny-leg-left">
+          <ellipse cx="41" cy="85" rx="7" ry="4.5" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+        </g>
+        <g class="bunny-leg-right">
+          <ellipse cx="59" cy="85" rx="7" ry="4.5" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+        </g>
+        <!-- Kepala -->
+        <circle cx="50" cy="43" r="16.5" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+        <!-- Kacamata Keren -->
+        <rect x="36" y="38" width="12" height="7" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.3"/>
+        <rect x="52" y="38" width="12" height="7" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.3"/>
+        <line x1="48" y1="41" x2="52" y2="41" stroke="#38bdf8" stroke-width="1.5"/>
+        <line x1="38" y1="40" x2="42" y2="43" stroke="#7dd3fc" stroke-width="1"/>
+        <line x1="54" y1="40" x2="58" y2="43" stroke="#7dd3fc" stroke-width="1"/>
+        <!-- Pipi & Hidung & Senyum -->
+        <circle cx="37" cy="48" r="2.8" fill="#fda4af" opacity="0.8"/>
+        <circle cx="63" cy="48" r="2.8" fill="#fda4af" opacity="0.8"/>
+        <polygon points="48,47 52,47 50,49.5" fill="#f43f5e"/>
+        <path d="M46,51 Q50,54.5 54,51" fill="none" stroke="#1e293b" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <button type="button" id="bunnyToggleBtn" class="bunny-toggle-btn" onclick="window.toggleBunnyVisibility()">Sembunyikan Kelinci</button>
+  </div>
+
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY_ARCHIVE = "ba_klarifikasi_arsip_v1";
+      var STORAGE_KEY_DRAFT = "ba_klarifikasi_draft_v1";
+
+      var DEFAULT_LOGO_SVG =
+        "data:image/svg+xml;utf8," +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 138">' +
+            '<polygon points="70,6 132,50 108,128 32,128 8,50" fill="#ffffff" stroke="#facc15" stroke-width="6"/>' +
+            '<polygon points="70,10 128,51 105,125 35,125 12,51" fill="none" stroke="#1e1b4b" stroke-width="3.5"/>' +
+            '<polygon points="70,38 83,46 80,82 70,92 60,82 57,46" fill="#18181b" stroke="#000000" stroke-width="1.5"/>' +
+            '<path d="M70,45 C73,53 74,64 70,74 C66,64 67,53 70,45 Z" fill="#ffffff"/>' +
+            '<rect x="68" y="74" width="4" height="10" rx="1.5" fill="#facc15"/>' +
+            '<path d="M52,102 C35,88 32,62 48,34" fill="none" stroke="#15803d" stroke-width="2.5" stroke-linecap="round"/>' +
+            '<circle cx="43" cy="84" r="3.5" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>' +
+            '<circle cx="39" cy="70" r="3.5" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>' +
+            '<circle cx="40" cy="55" r="3.5" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>' +
+            '<circle cx="45" cy="42" r="3" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>' +
+            '<circle cx="47" cy="77" r="2.5" fill="#dc2626"/>' +
+            '<circle cx="44" cy="63" r="2.5" fill="#dc2626"/>' +
+            '<circle cx="46" cy="49" r="2.5" fill="#dc2626"/>' +
+            '<path d="M88,102 C105,88 108,62 92,34" fill="none" stroke="#ca8a04" stroke-width="2.5" stroke-linecap="round"/>' +
+            '<ellipse cx="97" cy="84" rx="2.5" ry="4.5" transform="rotate(25 97 84)" fill="#facc15" stroke="#854d0e" stroke-width="1"/>' +
+            '<ellipse cx="100" cy="71" rx="2.5" ry="4.5" transform="rotate(15 100 71)" fill="#facc15" stroke="#854d0e" stroke-width="1"/>' +
+            '<ellipse cx="100" cy="58" rx="2.5" ry="4.5" transform="rotate(5 100 58)" fill="#facc15" stroke="#854d0e" stroke-width="1"/>' +
+            '<ellipse cx="96" cy="45" rx="2.5" ry="4.5" transform="rotate(-12 96 45)" fill="#facc15" stroke="#854d0e" stroke-width="1"/>' +
+            '<ellipse cx="91" cy="36" rx="2.2" ry="4" transform="rotate(-25 91 36)" fill="#facc15" stroke="#854d0e" stroke-width="1"/>' +
+            '<path d="M40,104 Q70,113 100,104 L96,116 Q70,124 44,116 Z" fill="#dc2626" stroke="#000000" stroke-width="1.5"/>' +
+            '<text x="70" y="114.5" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#ffffff" letter-spacing="0.4">SELIDAH</text>' +
+          "</svg>"
+        );
+
+      var DEFAULT_ROWS = [
+        { no: 1, label: "SBU", badanUsaha: "", ket: "" },
+        { no: 2, label: "NPWP", badanUsaha: "", ket: "" },
+        { no: 3, label: "Telah Memenuhi kewajiban perpajakan tahun pajak terakhir", badanUsaha: "", ket: "" },
+        { no: 4, label: "Yang bersangkutan dan manajemennya tidak dalam pengawasan pengadilan, tidak pailit, dan kegiatan usahanya tidak sedang dihentikan", badanUsaha: "", ket: "" },
+        { no: 5, label: "Tidak Masuk dalam Daftar Hitam", badanUsaha: "", ket: "" },
+        { no: 6, label: "Pengalaman Pekerjaan", badanUsaha: "", ket: "" },
+        { no: 7, label: "Tenaga Ahli", badanUsaha: "", ket: "" },
+        { no: 8, label: "Daftar Peralatan Utama", badanUsaha: "", ket: "" }
+      ];
+
+      var DEFAULT_STATE = {
+        namaCV: "SANDY ALFARIZI BERSAUDARA",
+        pekerjaan: "Lanjutan Pembangunan Aula Baperida",
+        nomorSurat: "No. 027/bakn- /PL/CK/PUPR/2026",
+        tanggal: "2026-11-16",
+        tahunAnggaran: "2026",
+        jamMulai: "09.00",
+        jamSelesai: "15.00",
+        lokasi: "Sekretariat PPBJ Kab. Barito Kuala",
+        ruangHal2: "Ruang Sekretariat UKPBJ Kabupaten Barito Kuala",
+        kopPemkab: "PEMERINTAH KABUPATEN BARITO KUALA",
+        kopUnit: "UKPBJ KABUPATEN BARITO KUALA",
+        kopDinas: "PEJABAT PENGADAAN DINAS PEKERJAAN UMUM DAN PENATAAN RUANG",
+        kopWilayah: "KAB. BARITO KUALA TAHUN ANGGARAN 2026",
+        kopAlamat: "Jalan Pangeran Antasari No.1 Marabahan Telp. 0511 – 4799152 Fax. 0511 – 4799039",
+        kopAlign: "center",
+        namaPejabat: "HAIRANI, S. Kom",
+        nipPejabat: "19770501200701 1 008",
+        logoDataUrl: DEFAULT_LOGO_SVG,
+        rows: DEFAULT_ROWS.map(function (r) {
+          return { no: r.no, label: r.label, badanUsaha: r.badanUsaha, ket: r.ket };
+        })
+      };
+
+      var state = cloneObject(DEFAULT_STATE);
+      var toastTimer = null;
+
+      function cloneObject(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function showToast(msg, isError) {
+        var el = document.getElementById("toastBanner");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.toggle("is-error", !!isError);
+        el.classList.add("is-visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.remove("is-visible");
+        }, 2800);
+      }
+
+      /* ===================================================================
+         1. HELPER FORMAT TANGGAL, TERBILANG, WAKTU & NAMA VENDOR
+         =================================================================== */
+      var NAMA_HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+      var NAMA_BULAN = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+      ];
+
+      function angkaTerbilang(n) {
+        n = Math.floor(Math.abs(Number(n) || 0));
+        var satuan = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"];
+        if (n === 0) return "Nol";
+        if (n < 12) return satuan[n];
+        if (n < 20) return satuan[n - 10] + " Belas";
+        if (n < 100) {
+          return satuan[Math.floor(n / 10)] + " Puluh" + (n % 10 !== 0 ? " " + angkaTerbilang(n % 10) : "");
+        }
+        if (n < 200) {
+          return "Seratus" + (n - 100 !== 0 ? " " + angkaTerbilang(n - 100) : "");
+        }
+        if (n < 1000) {
+          return satuan[Math.floor(n / 100)] + " Ratus" + (n % 100 !== 0 ? " " + angkaTerbilang(n % 100) : "");
+        }
+        if (n < 2000) {
+          return "Seribu" + (n - 1000 !== 0 ? " " + angkaTerbilang(n - 1000) : "");
+        }
+        if (n < 1000000) {
+          return angkaTerbilang(Math.floor(n / 1000)) + " Ribu" + (n % 1000 !== 0 ? " " + angkaTerbilang(n % 1000) : "");
+        }
+        return String(n);
+      }
+
+      function parseTanggalInfo(isoStr) {
+        var parts = String(isoStr || "").split("-");
+        var year = parseInt(parts[0], 10);
+        var month = parseInt(parts[1], 10);
+        var day = parseInt(parts[2], 10);
+
+        if (!year || !month || !day) {
+          year = 2026;
+          month = 11;
+          day = 16;
+        }
+
+        var dt = new Date(year, month - 1, day);
+        var hari = NAMA_HARI[dt.getDay()] || "Senin";
+        var bulan = NAMA_BULAN[month - 1] || "November";
+        var tglTerbilang = angkaTerbilang(day);
+        var thnTerbilang = angkaTerbilang(year);
+        var formatted = hari + ", " + String(day).padStart(2, "0") + " " + bulan + " " + year;
+
+        return {
+          hari: hari,
+          day: day,
+          bulan: bulan,
+          year: year,
+          tglTerbilang: tglTerbilang,
+          thnTerbilang: thnTerbilang,
+          formatted: formatted
+        };
+      }
+
+      function formatVendorNames(rawInput) {
+        var cleaned = String(rawInput || "").trim().replace(/\s+/g, " ");
+        if (!cleaned) {
+          return {
+            h1Name: "SANDY ALFARIZI BERSAUDARA",
+            h2Name: "CV SANDY ALFARIZI BERSAUDARA"
+          };
+        }
+        var upper = cleaned.toUpperCase();
+        var hasPrefix = /^(CV\.?\s+|PT\.?\s+|UD\.?\s+|FA\.?\s+|KOPERASI\s+)/i.test(upper);
+        if (hasPrefix) {
+          return {
+            h1Name: upper,
+            h2Name: upper
+          };
+        }
+        return {
+          h1Name: upper,
+          h2Name: "CV " + upper
+        };
+      }
+
+      function sanitizeTimeOnly(val, fallback) {
+        var cleaned = String(val || "").replace(/wita/gi, "").trim();
+        return cleaned || fallback;
+      }
+
+      /* ===================================================================
+         2. SINKRONISASI FORM SIDEBAR <-> STATE <-> PRATINJAU A4
+         =================================================================== */
+      var INPUT_FIELD_MAP = [
+        ["inputNamaCV", "namaCV"],
+        ["inputPekerjaan", "pekerjaan"],
+        ["inputNomorSurat", "nomorSurat"],
+        ["inputTanggal", "tanggal"],
+        ["inputTahunAnggaran", "tahunAnggaran"],
+        ["inputJamMulai", "jamMulai"],
+        ["inputJamSelesai", "jamSelesai"],
+        ["inputLokasi", "lokasi"],
+        ["inputRuangHal2", "ruangHal2"],
+        ["inputKopDinas", "kopDinas"],
+        ["inputNamaPejabat", "namaPejabat"],
+        ["inputNipPejabat", "nipPejabat"]
+      ];
+
+      function writeStateToInputs() {
+        for (var i = 0; i < INPUT_FIELD_MAP.length; i++) {
+          var el = document.getElementById(INPUT_FIELD_MAP[i][0]);
+          if (el) {
+            el.value = state[INPUT_FIELD_MAP[i][1]] || "";
+          }
+        }
+        renderLogos();
+      }
+
+      function readStateFromInputs() {
+        for (var i = 0; i < INPUT_FIELD_MAP.length; i++) {
+          var el = document.getElementById(INPUT_FIELD_MAP[i][0]);
+          if (el) {
+            state[INPUT_FIELD_MAP[i][1]] = el.value;
+          }
+        }
+      }
+
+      function renderLogos() {
+        var src = state.logoDataUrl || DEFAULT_LOGO_SVG;
+        var sideImg = document.getElementById("sidebarLogoPreview");
+        var p1Img = document.getElementById("page1LogoImg");
+        if (sideImg) sideImg.src = src;
+        if (p1Img) p1Img.src = src;
+      }
+
+      function setText(id, val) {
+        var el = document.getElementById(id);
+        if (el && document.activeElement !== el && el.textContent !== val) {
+          el.textContent = val;
+        }
+      }
+
+      window.syncKopFromPreview = function () {
+        var pEl = document.getElementById("p1KopDinas");
+        var iEl = document.getElementById("inputKopDinas");
+        if (pEl) {
+          var txt = pEl.textContent || "";
+          state.kopDinas = txt;
+          if (iEl) iEl.value = txt;
+          fitKopDinasFontSize(pEl, txt);
+        }
+        saveDraftSilent();
+      };
+
+      window.syncInlineField = function (sourceId, stateKey) {
+        var srcEl = document.getElementById(sourceId);
+        if (!srcEl || !stateKey) return;
+        var rawVal = String(srcEl.textContent || "").replace(/\s+/g, " ").trim();
+        if (stateKey === "namaCV") {
+          rawVal = rawVal.replace(/^CV\.?\s+/i, "").trim();
+        } else if (stateKey === "jamMulai" || stateKey === "jamSelesai") {
+          rawVal = rawVal.replace(/wita/gi, "").trim();
+        }
+        state[stateKey] = rawVal;
+        var inpEl = null;
+        for (var i = 0; i < INPUT_FIELD_MAP.length; i++) {
+          if (INPUT_FIELD_MAP[i][1] === stateKey) {
+            inpEl = document.getElementById(INPUT_FIELD_MAP[i][0]);
+            break;
+          }
+        }
+        if (inpEl && inpEl.value !== rawVal) {
+          inpEl.value = rawVal;
+        }
+        window.syncAllFields();
+      };
+
+      var BULAN_MAP = {
+        januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6,
+        juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12
+      };
+
+      function parseFlexibleDateToIso(rawText) {
+        var clean = String(rawText || "").trim();
+        if (!clean) return "";
+        if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
+
+        var dmyMatch = clean.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+        if (dmyMatch) {
+          var day = parseInt(dmyMatch[1], 10);
+          var month = BULAN_MAP[dmyMatch[2].toLowerCase()];
+          var year = parseInt(dmyMatch[3], 10);
+          if (day >= 1 && day <= 31 && month && year >= 1900 && year <= 2999) {
+            return (
+              String(year).padStart(4, "0") + "-" +
+              String(month).padStart(2, "0") + "-" +
+              String(day).padStart(2, "0")
+            );
+          }
+        }
+
+        var slashMatch = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        if (slashMatch) {
+          var d2 = parseInt(slashMatch[1], 10);
+          var m2 = parseInt(slashMatch[2], 10);
+          var y2 = parseInt(slashMatch[3], 10);
+          if (d2 >= 1 && d2 <= 31 && m2 >= 1 && m2 <= 12 && y2 >= 1900 && y2 <= 2999) {
+            return (
+              String(y2).padStart(4, "0") + "-" +
+              String(m2).padStart(2, "0") + "-" +
+              String(d2).padStart(2, "0")
+            );
+          }
+        }
+        return "";
+      }
+
+      window.syncTanggalInline = function () {
+        var el = document.getElementById("p1MetaTanggal");
+        if (!el) return;
+        var iso = parseFlexibleDateToIso(el.textContent || "");
+        if (iso) {
+          state.tanggal = iso;
+          var inpDate = document.getElementById("inputTanggal");
+          if (inpDate) inpDate.value = iso;
+          window.syncAllFields();
+        } else {
+          saveDraftSilent();
+        }
+      };
+
+      function fitKopDinasFontSize(el, txt) {
+        if (!el) return;
+        var len = String(txt || "").trim().length;
+        var sizePt = 9.8;
+        if (len > 62) {
+          sizePt = Math.max(7.6, 9.8 - ((len - 62) * 0.065));
+        }
+        el.style.fontSize = sizePt.toFixed(2) + "pt";
+      }
+
+      function renderPage2QualTable() {
+        var tbody = document.getElementById("p2QualTableBody");
+        if (!tbody) return;
+        tbody.innerHTML = "";
+
+        var rows = Array.isArray(state.rows) ? state.rows : DEFAULT_ROWS;
+        for (var i = 0; i < rows.length; i++) {
+          var item = rows[i];
+          var tr = document.createElement("tr");
+
+          var tdNo = document.createElement("td");
+          tdNo.className = "qual-td-no";
+          tdNo.textContent = String(item.no || (i + 1));
+
+          var tdData = document.createElement("td");
+          tdData.className = "qual-td-data";
+          tdData.textContent = String(item.label || "");
+
+          var tdBu = document.createElement("td");
+          tdBu.className = "qual-td-center";
+          tdBu.textContent = "";
+
+          var tdKet = document.createElement("td");
+          tdKet.className = "qual-td-center";
+          tdKet.textContent = "";
+
+          tr.appendChild(tdNo);
+          tr.appendChild(tdData);
+          tr.appendChild(tdBu);
+          tr.appendChild(tdKet);
+          tbody.appendChild(tr);
+        }
+      }
+
+      window.syncAllFields = function () {
+        readStateFromInputs();
+
+        var vendor = formatVendorNames(state.namaCV);
+        var tglInfo = parseTanggalInfo(state.tanggal);
+        var jamMulai = sanitizeTimeOnly(state.jamMulai, "09.00");
+        var jamSelesai = sanitizeTimeOnly(state.jamSelesai, "15.00");
+        // Kop & Judul Halaman 1 (baris kop standar tetap, hanya kopDinas dan tahun anggaran yang dinamis)
+        state.kopPemkab = DEFAULT_STATE.kopPemkab;
+        state.kopUnit = DEFAULT_STATE.kopUnit;
+        var tahunVal = String(state.tahunAnggaran || DEFAULT_STATE.tahunAnggaran).trim() || "2026";
+        state.kopWilayah = "KAB. BARITO KUALA TAHUN ANGGARAN " + tahunVal;
+        state.kopAlamat = DEFAULT_STATE.kopAlamat;
+        state.kopAlign = "center";
+
+        var kopColEl = document.getElementById("p1KopTextCol");
+        if (kopColEl) {
+          kopColEl.style.textAlign = "center";
+          kopColEl.style.textAlignLast = "center";
+        }
+        setText("p1KopPemkab", state.kopPemkab);
+        setText("p1KopUnit", state.kopUnit);
+        var dinasUpper = (state.kopDinas || "").toUpperCase();
+        setText("p1KopDinas", dinasUpper);
+        fitKopDinasFontSize(document.getElementById("p1KopDinas"), dinasUpper);
+        setText("p1KopWilayah", state.kopWilayah);
+        setText("p1KopAlamat", state.kopAlamat);
+        setText("p1NomorSurat", state.nomorSurat || "");
+
+        // Metadata Halaman 1
+        setText("p1MetaPekerjaan", state.pekerjaan || "");
+        setText("p1MetaLokasi", state.lokasi || "");
+        setText("p1MetaTanggal", tglInfo.formatted);
+
+        // Paragraf Pembuka Halaman 1
+        setText("p1Hari", tglInfo.hari);
+        setText("p1TglTerbilang", tglInfo.tglTerbilang);
+        setText("p1Bulan", tglInfo.bulan);
+        setText("p1ThnTerbilang", tglInfo.thnTerbilang);
+        setText("p1JamMulai", jamMulai);
+        setText("p1JamSelesai", jamSelesai);
+        setText("p1Pekerjaan", state.pekerjaan || "");
+        setText("p1TahunAnggaran", state.tahunAnggaran || "");
+
+        // Tanda Tangan Halaman 1
+        setText("p1SigVendorName", vendor.h1Name);
+        setText("p1SigPejabatName", state.namaPejabat || "");
+        setText("p1SigPejabatNip", "NIP. " + String(state.nipPejabat || "").trim());
+
+        // Halaman 2
+        setText("p2Hari", tglInfo.hari);
+        setText("p2TglTerbilang", tglInfo.tglTerbilang);
+        setText("p2Bulan", tglInfo.bulan);
+        setText("p2ThnTerbilang", tglInfo.thnTerbilang);
+        setText("p2Ruang", state.ruangHal2 || "");
+        setText("p2Pekerjaan", state.pekerjaan || "");
+        setText("p2TableHeaderCV", vendor.h2Name);
+
+        // Tanda Tangan Halaman 2
+        setText("p2SigVendorName", vendor.h2Name);
+        setText("p2SigPejabatName", state.namaPejabat || "");
+        setText("p2SigPejabatNip", "NIP. " + String(state.nipPejabat || "").trim());
+
+        renderPage2QualTable();
+        renderLogos();
+        saveDraftSilent();
+      };
+
+      /* ===================================================================
+         4. KONTROL LOGO, SIDEBAR & RESET DATA
+         =================================================================== */
+      window.handleLogoChange = function (event) {
+        var file = event && event.target && event.target.files ? event.target.files[0] : null;
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          if (e && e.target && e.target.result) {
+            state.logoDataUrl = String(e.target.result);
+            renderLogos();
+            saveDraftSilent();
+            showToast("Logo kop surat diperbarui.");
+          }
+        };
+        reader.readAsDataURL(file);
+      };
+
+      window.resetLogoDefault = function () {
+        state.logoDataUrl = DEFAULT_LOGO_SVG;
+        var fileInp = document.getElementById("inputLogoFile");
+        if (fileInp) fileInp.value = "";
+        renderLogos();
+        saveDraftSilent();
+        showToast("Logo dikembalikan ke bawaan.");
+      };
+
+      window.toggleSidebar = function (collapse) {
+        var sb = document.getElementById("editorSidebar");
+        if (!sb) return;
+        sb.classList.toggle("is-collapsed", !!collapse);
+      };
+
+      var BUNNY_MODES = [
+        { cls: "mode-kicau", label: "Joget Kicau Mania! 🐦🎶" },
+        { cls: "mode-jinjit", label: "Joget Jinjit Boger! 🕺🔥" }
+      ];
+      var bunnyModeIdx = 0;
+
+      window.toggleBunnyGroove = function () {
+        var stage = document.getElementById("bunnyStage");
+        var bubble = document.getElementById("bunnyBubble");
+        if (!stage) return;
+        bunnyModeIdx = (bunnyModeIdx + 1) % BUNNY_MODES.length;
+        stage.classList.remove("mode-kicau", "mode-jinjit");
+        stage.classList.add(BUNNY_MODES[bunnyModeIdx].cls);
+        if (bubble) {
+          bubble.textContent = BUNNY_MODES[bunnyModeIdx].label;
+        }
+      };
+
+      window.toggleBunnyVisibility = function () {
+        var stage = document.getElementById("bunnyStage");
+        var btn = document.getElementById("bunnyToggleBtn");
+        if (!stage || !btn) return;
+        var minimized = stage.classList.toggle("is-minimized");
+        btn.textContent = minimized ? "Munculkan Kelinci 🐰" : "Sembunyikan Kelinci";
+      };
+
+      window.resetDefaultData = function () {
+        state = cloneObject(DEFAULT_STATE);
+        writeStateToInputs();
+        window.syncAllFields();
+        showToast("Data dikembalikan ke format awal.");
+      };
+
+      /* ===================================================================
+         5. EXPORT PDF VEKTOR A4 2 HALAMAN (IDENTIK DENGAN PRATINJAU WEB)
+         =================================================================== */
+      function pdfEscape(str) {
+        var ascii = String(str || "")
+          .replace(/✓/g, "v")
+          .replace(/[^\x20-\x7E]/g, " ");
+        return ascii
+          .replace(/\\/g, "\\\\")
+          .replace(/\(/g, "\\(")
+          .replace(/\)/g, "\\)");
+      }
+
+      function createVectorPdfA4(currentState, customLogoJpeg) {
+        var pageW = 595.28; // A4 width in pt (210mm)
+        var pageH = 841.89; // A4 height in pt (297mm)
+        var ptPerMm = 2.83465;
+
+        var marginL = 15 * ptPerMm;
+        var marginR = 15 * ptPerMm;
+        var marginT = 13 * ptPerMm;
+        var contentW = pageW - marginL - marginR;
+
+        var tglInfo = parseTanggalInfo(currentState.tanggal);
+        var vendor = formatVendorNames(currentState.namaCV);
+        var jamMulai = sanitizeTimeOnly(currentState.jamMulai, "09.00");
+        var jamSelesai = sanitizeTimeOnly(currentState.jamSelesai, "15.00");
+        var tahunAnggaranTxt = String(currentState.tahunAnggaran || DEFAULT_STATE.tahunAnggaran).trim() || "2026";
+
+        // Pembantu ukur lebar teks akurat untuk font standar Helvetica / Helvetica-Bold / Helvetica-Oblique
+        var measureCanvas = document.createElement("canvas");
+        var mCtx = measureCanvas.getContext("2d");
+
+        function textWidthPt(text, fontSizePt, bold, italic) {
+          var str = String(text || "").replace(/✓/g, "v").replace(/[^\x20-\x7E]/g, " ");
+          if (!mCtx) return str.length * fontSizePt * 0.52;
+          var style = "";
+          if (bold && italic) style = "italic bold ";
+          else if (bold) style = "bold ";
+          else if (italic) style = "italic ";
+          mCtx.font = style + (fontSizePt * 1.3333) + "px Arial, Helvetica, sans-serif";
+          return mCtx.measureText(str).width * 0.742;
+        }
+
+        function fontTag(bold, italic) {
+          if (bold && italic) return "/F4";
+          if (bold) return "/F2";
+          if (italic) return "/F3";
+          return "/F1";
+        }
+
+        function wrapRunsPt(runs, maxW, fontSizePt) {
+          var tokens = [];
+          for (var r = 0; r < runs.length; r++) {
+            var run = runs[r];
+            var parts = String(run.text || "").split(/(\s+)/);
+            for (var p = 0; p < parts.length; p++) {
+              if (!parts[p]) continue;
+              tokens.push({
+                text: /^\s+$/.test(parts[p]) ? " " : parts[p],
+                isSpace: /^\s+$/.test(parts[p]),
+                bold: !!run.bold,
+                italic: !!run.italic
+              });
+            }
+          }
+
+          var lines = [[]];
+          var widths = [0];
+
+          for (var t = 0; t < tokens.length; t++) {
+            var tok = tokens[t];
+            if (tok.isSpace && widths[widths.length - 1] === 0) continue;
+            var w = textWidthPt(tok.text, fontSizePt, tok.bold, tok.italic);
+            var idx = lines.length - 1;
+            if (!tok.isSpace && widths[idx] + w > maxW && lines[idx].length > 0) {
+              lines.push([tok]);
+              widths.push(w);
+            } else {
+              lines[idx].push(tok);
+              widths[idx] += w;
+            }
+          }
+
+          return lines;
+        }
+
+        function createPageOps() {
+          var ops = [];
+
+          function toPdfY(topY) {
+            return (pageH - topY).toFixed(2);
+          }
+
+          function drawText(text, x, topY, sizePt, bold, italic) {
+            var f = fontTag(bold, italic);
+            var baselineY = topY + (sizePt * 0.82);
+            ops.push(
+              "BT " + f + " " + sizePt.toFixed(2) + " Tf 0 0 0 rg " +
+              x.toFixed(2) + " " + toPdfY(baselineY) + " Td (" + pdfEscape(text) + ") Tj ET"
+            );
+          }
+
+          function drawCentered(text, centerX, topY, sizePt, bold, underline) {
+            var w = textWidthPt(text, sizePt, bold, false);
+            var x = centerX - (w / 2);
+            drawText(text, x, topY, sizePt, bold, false);
+            if (underline) {
+              drawLine(x, topY + sizePt + 1.5, x + w, topY + sizePt + 1.5, 0.9);
+            }
+          }
+
+          function drawAlignedKopLine(text, leftX, width, alignMode, topY, sizePt, bold) {
+            var clean = String(text || "").trim();
+            if (!clean) return;
+            if (alignMode === "left") {
+              drawText(clean, leftX, topY, sizePt, bold, false);
+              return;
+            }
+            if (alignMode === "right") {
+              var rw = textWidthPt(clean, sizePt, bold, false);
+              drawText(clean, leftX + width - rw, topY, sizePt, bold, false);
+              return;
+            }
+            drawCentered(clean, leftX + (width / 2), topY, sizePt, bold, false);
+          }
+
+          function drawLine(x1, y1, x2, y2, lw) {
+            ops.push(
+              (lw || 1).toFixed(2) + " w 0 0 0 RG " +
+              x1.toFixed(2) + " " + toPdfY(y1) + " m " +
+              x2.toFixed(2) + " " + toPdfY(y2) + " l S"
+            );
+          }
+
+          function drawRect(x, y, w, h, lw, fillRgb) {
+            var pdfY = pageH - (y + h);
+            if (fillRgb) {
+              ops.push(
+                fillRgb + " rg " +
+                x.toFixed(2) + " " + pdfY.toFixed(2) + " " + w.toFixed(2) + " " + h.toFixed(2) + " re f"
+              );
+            }
+            if (lw && lw > 0) {
+              ops.push(
+                lw.toFixed(2) + " w 0 0 0 RG " +
+                x.toFixed(2) + " " + pdfY.toFixed(2) + " " + w.toFixed(2) + " " + h.toFixed(2) + " re S"
+              );
+            }
+          }
+
+          function drawParagraph(runs, x, startY, maxW, sizePt, lineH) {
+            var lines = wrapRunsPt(runs, maxW, sizePt);
+            var y = startY;
+            for (var l = 0; l < lines.length; l++) {
+              var curX = x;
+              var row = lines[l];
+              for (var k = 0; k < row.length; k++) {
+                var tok = row[k];
+                drawText(tok.text, curX, y, sizePt, tok.bold, tok.italic);
+                curX += textWidthPt(tok.text, sizePt, tok.bold, tok.italic);
+              }
+              y += lineH;
+            }
+            return y;
+          }
+
+          function drawLogoShield(x, y) {
+            var w = 68;
+            var h = 66;
+            // Bingkai luar pentagon kuning + biru tua
+            ops.push(
+              "2.2 w 0.98 0.80 0.08 RG 1 1 1 rg " +
+              (x + w * 0.50).toFixed(2) + " " + toPdfY(y + 1) + " m " +
+              (x + w * 0.96).toFixed(2) + " " + toPdfY(y + h * 0.36) + " l " +
+              (x + w * 0.78).toFixed(2) + " " + toPdfY(y + h * 0.95) + " l " +
+              (x + w * 0.22).toFixed(2) + " " + toPdfY(y + h * 0.95) + " l " +
+              (x + w * 0.04).toFixed(2) + " " + toPdfY(y + h * 0.36) + " l h B"
+            );
+            ops.push(
+              "1.2 w 0.12 0.11 0.35 RG " +
+              (x + w * 0.50).toFixed(2) + " " + toPdfY(y + 2.8) + " m " +
+              (x + w * 0.93).toFixed(2) + " " + toPdfY(y + h * 0.37) + " l " +
+              (x + w * 0.76).toFixed(2) + " " + toPdfY(y + h * 0.92) + " l " +
+              (x + w * 0.24).toFixed(2) + " " + toPdfY(y + h * 0.92) + " l " +
+              (x + w * 0.07).toFixed(2) + " " + toPdfY(y + h * 0.37) + " l h S"
+            );
+            // Perisai hitam & mandau putih di tengah
+            ops.push(
+              "0.7 w 0 0 0 RG 0.10 0.10 0.12 rg " +
+              (x + w * 0.50).toFixed(2) + " " + toPdfY(y + h * 0.27) + " m " +
+              (x + w * 0.60).toFixed(2) + " " + toPdfY(y + h * 0.34) + " l " +
+              (x + w * 0.58).toFixed(2) + " " + toPdfY(y + h * 0.60) + " l " +
+              (x + w * 0.50).toFixed(2) + " " + toPdfY(y + h * 0.68) + " l " +
+              (x + w * 0.42).toFixed(2) + " " + toPdfY(y + h * 0.60) + " l " +
+              (x + w * 0.40).toFixed(2) + " " + toPdfY(y + h * 0.34) + " l h B"
+            );
+            drawRect(x + w * 0.485, y + h * 0.33, w * 0.03, h * 0.21, 0, "1 1 1");
+            drawRect(x + w * 0.485, y + h * 0.55, w * 0.03, h * 0.07, 0, "0.98 0.80 0.08");
+            // Lengkungan kapas (kiri) & padi (kanan)
+            ops.push(
+              "1.1 w 0.08 0.50 0.24 RG " +
+              (x + w * 0.37).toFixed(2) + " " + toPdfY(y + h * 0.74) + " m " +
+              (x + w * 0.25).toFixed(2) + " " + toPdfY(y + h * 0.55) + " l " +
+              (x + w * 0.33).toFixed(2) + " " + toPdfY(y + h * 0.26) + " l S"
+            );
+            ops.push(
+              "1.1 w 0.85 0.60 0.04 RG " +
+              (x + w * 0.63).toFixed(2) + " " + toPdfY(y + h * 0.74) + " m " +
+              (x + w * 0.75).toFixed(2) + " " + toPdfY(y + h * 0.55) + " l " +
+              (x + w * 0.67).toFixed(2) + " " + toPdfY(y + h * 0.26) + " l S"
+            );
+            // Pita merah SELIDAH di bagian bawah dalam pentagon
+            drawRect(x + w * 0.28, y + h * 0.75, w * 0.44, h * 0.11, 0.5, "0.86 0.15 0.15");
+            ops.push(
+              "BT /F2 5.80 Tf 1 1 1 rg " +
+              (x + w * 0.33).toFixed(2) + " " + toPdfY(y + h * 0.835) + " Td (SELIDAH) Tj ET"
+            );
+            return h;
+          }
+
+          function drawSignatures(topY, leftVendorName, pejabatName, nipText, spaceH) {
+            var leftCenter = marginL + (contentW * 0.25);
+            var rightCenter = marginL + (contentW * 0.75);
+            var halfLine = 82;
+            var lineY = topY + 14 + spaceH;
+
+            // Kiri: Nama CV (bold) tanpa tulisan "Penyedia"
+            drawCentered(String(leftVendorName || "").toUpperCase(), leftCenter, topY, 10.6, true, false);
+            drawLine(leftCenter - halfLine, lineY, leftCenter + halfLine, lineY, 1.1);
+
+            // Kanan: Pejabat Pengadaan -> Nama Pejabat di atas garis -> NIP di bawah garis
+            drawCentered("Pejabat Pengadaan", rightCenter, topY, 10.6, true, false);
+            drawCentered(String(pejabatName || ""), rightCenter, lineY - 13.5, 10.6, true, false);
+            drawLine(rightCenter - halfLine, lineY, rightCenter + halfLine, lineY, 1.1);
+            drawCentered("NIP. " + String(nipText || "").trim(), rightCenter, lineY + 3.5, 9.8, false, false);
+          }
+
+          return {
+            ops: ops,
+            drawText: drawText,
+            drawCentered: drawCentered,
+            drawAlignedKopLine: drawAlignedKopLine,
+            drawLine: drawLine,
+            drawRect: drawRect,
+            drawParagraph: drawParagraph,
+            drawLogoShield: drawLogoShield,
+            drawSignatures: drawSignatures
+          };
+        }
+
+        // ==================== HALAMAN 1 ====================
+        var p1 = createPageOps();
+        var y1 = marginT;
+
+        var kopPemkabTxt = DEFAULT_STATE.kopPemkab;
+        var kopUnitTxt = DEFAULT_STATE.kopUnit;
+        var kopDinasTxt = String(currentState.kopDinas || DEFAULT_STATE.kopDinas).toUpperCase();
+        var kopWilayahTxt = "KAB. BARITO KUALA TAHUN ANGGARAN " + tahunAnggaranTxt.toUpperCase();
+        var kopAlamatTxt = DEFAULT_STATE.kopAlamat;
+
+        var logoW = 68;
+        var logoGap = 6;
+        var kopPemkabW = textWidthPt(kopPemkabTxt, 12.6, true, false);
+        var kopUnitW = textWidthPt(kopUnitTxt, 11.8, true, false);
+
+        var dinasFontSize = 9.8;
+        var maxAllowedKopW = contentW - logoW - logoGap;
+        while (dinasFontSize > 7.6 && textWidthPt(kopDinasTxt, dinasFontSize, true, false) > maxAllowedKopW) {
+          dinasFontSize -= 0.2;
+        }
+        var kopDinasW = textWidthPt(kopDinasTxt, dinasFontSize, true, false);
+        var kopWilayahW = textWidthPt(kopWilayahTxt, 11.0, true, false);
+        var kopAlamatW = textWidthPt(kopAlamatTxt, 8.9, false, false);
+
+        var kopW = Math.min(
+          maxAllowedKopW,
+          Math.max(kopPemkabW, kopUnitW, kopDinasW, kopWilayahW, kopAlamatW)
+        );
+        var groupW = logoW + logoGap + kopW;
+        var groupStartX = marginL + ((contentW - groupW) / 2);
+        var logoH = 66;
+        if (customLogoJpeg) {
+          p1.ops.push(
+            "q " + logoW.toFixed(2) + " 0 0 " + logoH.toFixed(2) + " " +
+            groupStartX.toFixed(2) + " " + (pageH - (y1 + 1 + logoH)).toFixed(2) + " cm /Im1 Do Q"
+          );
+        } else {
+          logoH = p1.drawLogoShield(groupStartX, y1 + 1);
+        }
+        var kopLeft = groupStartX + logoW + logoGap;
+        var ky = y1;
+
+        p1.drawAlignedKopLine(kopPemkabTxt, kopLeft, kopW, "center", ky, 12.6, true);
+        ky += 15.0;
+        p1.drawAlignedKopLine(kopUnitTxt, kopLeft, kopW, "center", ky, 11.8, true);
+        ky += 14.4;
+        p1.drawAlignedKopLine(kopDinasTxt, kopLeft, kopW, "center", ky, dinasFontSize, true);
+        ky += 13.6;
+
+        p1.drawAlignedKopLine(kopWilayahTxt, kopLeft, kopW, "center", ky, 11.0, true);
+        ky += 13.8;
+        p1.drawAlignedKopLine(kopAlamatTxt, kopLeft, kopW, "center", ky, 8.9, false);
+        ky += 12.4;
+
+        var ruleY = Math.max(ky, y1 + logoH) + 3;
+        p1.drawLine(marginL, ruleY, marginL + contentW, ruleY, 1.8);
+
+        var titleY = ruleY + 15;
+        p1.drawCentered("BERITA ACARA KLARIFIKASI TEKNIS DAN NEGOSIASI", pageW / 2, titleY, 11.4, true, true);
+        p1.drawCentered(String(currentState.nomorSurat || ""), pageW / 2, titleY + 15.5, 10.4, false, false);
+
+        var metaY = titleY + 36;
+        var colonX = marginL + 72;
+        var valX = marginL + 84;
+
+        p1.drawText("Pekerjaan", marginL, metaY, 10.6, false, false);
+        p1.drawText(":", colonX, metaY, 10.6, false, false);
+        metaY = p1.drawParagraph([{ text: String(currentState.pekerjaan || ""), bold: true }], valX, metaY, contentW - 86, 10.6, 14.5) + 2;
+
+        p1.drawText("Lokasi", marginL, metaY, 10.6, false, false);
+        p1.drawText(":", colonX, metaY, 10.6, false, false);
+        p1.drawText(String(currentState.lokasi || ""), valX, metaY, 10.6, false, false);
+        metaY += 15;
+
+        p1.drawText("Tanggal", marginL, metaY, 10.6, false, false);
+        p1.drawText(":", colonX, metaY, 10.6, false, false);
+        p1.drawText(tglInfo.formatted, valX, metaY, 10.6, false, false);
+        metaY += 22;
+
+        var bodyY = p1.drawParagraph([
+          { text: "Pada hari ini " },
+          { text: tglInfo.hari, bold: true },
+          { text: " tanggal " },
+          { text: tglInfo.tglTerbilang, bold: true },
+          { text: " bulan " },
+          { text: tglInfo.bulan, bold: true },
+          { text: " Tahun " },
+          { text: tglInfo.thnTerbilang, bold: true },
+          { text: " pada Jam " },
+          { text: jamMulai, bold: true },
+          { text: " WITA sampai dengan jam " },
+          { text: jamSelesai, bold: true },
+          { text: " WITA, Pejabat pengadaan untuk pekerjaan " },
+          { text: String(currentState.pekerjaan || ""), bold: true },
+          { text: " Tahun Anggaran " + tahunAnggaranTxt +
+                  " yang bertanda tangan dibawah ini hadir dan telah melakukan pembuktian Administrasi yang dihadiri oleh Pejabat Pengadaan Pengadaan dan Penyedia" }
+        ], marginL, metaY, contentW, 10.6, 15.2);
+
+        bodyY += 8;
+        bodyY = p1.drawParagraph([
+          { text: "Daftar Pembuktian Klarifikasi Terlampir", bold: true }
+        ], marginL, bodyY, contentW, 10.6, 15.2);
+
+        bodyY += 8;
+        bodyY = p1.drawParagraph([
+          { text: "Demikian Berita Acara Pembuktian Klarifikasi ini dibuat dalam rangkap 1 (Satu) untuk dipergunakan selanjutnya serta untuk kepentingan administrasi/dokumen kegiatan Pelelangan Ini" }
+        ], marginL, bodyY, contentW, 10.6, 15.2);
+
+        var sig1TopY = bodyY + 42;
+        p1.drawSignatures(sig1TopY, vendor.h1Name, currentState.namaPejabat, currentState.nipPejabat, 92);
+
+        // ==================== HALAMAN 2 ====================
+        var p2 = createPageOps();
+        var h2Y = marginT + 6;
+        p2.drawCentered("KLARIFIKASI TEKNIS", pageW / 2, h2Y, 11.4, true, true);
+
+        var p2BodyY = p2.drawParagraph([
+          { text: "Pada hari ini " },
+          { text: tglInfo.hari, bold: true },
+          { text: " tanggal " },
+          { text: tglInfo.tglTerbilang, bold: true },
+          { text: " bulan " },
+          { text: tglInfo.bulan, bold: true },
+          { text: " Tahun " },
+          { text: tglInfo.thnTerbilang, bold: true },
+          { text: ", bertempat di " + String(currentState.ruangHal2 || "") +
+                  " telah melakukan pembuktian/ Klarifikasi terhadap Dokumen Kualifikasi untuk paket pekerjaan " },
+          { text: String(currentState.pekerjaan || ""), bold: true }
+        ], marginL, h2Y + 30, contentW, 10.6, 15.2);
+
+        p2BodyY += 6;
+        p2BodyY = p2.drawParagraph([{ text: "dengan hasil sebagai berikut :" }], marginL, p2BodyY, contentW, 10.6, 15.2);
+
+        var tblMarginL = 10 * ptPerMm;
+        var tblW = pageW - (tblMarginL * 2);
+        var tblY = p2BodyY + 8;
+        var wNo = tblW * 0.06;
+        var wData = tblW * 0.38;
+        var wBu = tblW * 0.36;
+        var wKet = tblW - wNo - wData - wBu;
+
+        var c0 = tblMarginL;
+        var c1 = c0 + wNo;
+        var c2 = c1 + wData;
+        var c3 = c2 + wBu;
+
+        var headTopH = 19;
+        var headBotH = 21;
+        var headH = headTopH + headBotH;
+
+        p2.drawRect(c0, tblY, tblW, headH, 0.85, null);
+        p2.drawLine(c1, tblY, c1, tblY + headH, 0.85);
+        p2.drawLine(c2, tblY, c2, tblY + headH, 0.85);
+        p2.drawLine(c3, tblY, c3, tblY + headH, 0.85);
+        p2.drawLine(c2, tblY + headTopH, c3, tblY + headTopH, 0.85);
+
+        p2.drawCentered("No", c0 + (wNo / 2), tblY + (headH / 2) - 5, 9.8, false, false);
+        p2.drawCentered("Data Kualifikasi yang dibuktikan", c1 + (wData / 2), tblY + (headH / 2) - 5, 9.8, false, false);
+        p2.drawCentered("Badan Usaha", c2 + (wBu / 2), tblY + (headTopH / 2) - 5, 9.8, false, false);
+        p2.drawCentered("Ket", c3 + (wKet / 2), tblY + (headH / 2) - 5, 9.8, false, false);
+        p2.drawCentered(vendor.h2Name, c2 + (wBu / 2), tblY + headTopH + (headBotH / 2) - 4.8, 9.4, true, false);
+
+        var curY = tblY + headH;
+        var rows = Array.isArray(currentState.rows) ? currentState.rows : DEFAULT_ROWS;
+
+        for (var i = 0; i < rows.length; i++) {
+          var item = rows[i];
+          var descLines = wrapRunsPt([{ text: String(item.label || ""), italic: true }], wData - 12, 9.8);
+          var rowH = Math.max(24, (descLines.length * 12.6) + 10);
+
+          p2.drawRect(c0, curY, tblW, rowH, 0.85, null);
+          p2.drawLine(c1, curY, c1, curY + rowH, 0.85);
+          p2.drawLine(c2, curY, c2, curY + rowH, 0.85);
+          p2.drawLine(c3, curY, c3, curY + rowH, 0.85);
+
+          p2.drawCentered(String(item.no || ""), c0 + (wNo / 2), curY + (rowH / 2) - 4.8, 9.8, false, false);
+
+          var textStartY = curY + ((rowH - (descLines.length * 12.6)) / 2);
+          for (var dl = 0; dl < descLines.length; dl++) {
+            var lineStr = descLines[dl].map(function (t) { return t.text; }).join("");
+            p2.drawText(lineStr, c1 + 6, textStartY + (dl * 12.6), 9.8, false, true);
+          }
+
+          if (item.badanUsaha) {
+            p2.drawCentered(String(item.badanUsaha), c2 + (wBu / 2), curY + (rowH / 2) - 4.8, 9.8, false, false);
+          }
+          if (item.ket) {
+            p2.drawCentered(String(item.ket), c3 + (wKet / 2), curY + (rowH / 2) - 4.8, 9.8, false, false);
+          }
+
+          curY += rowH;
+        }
+
+        var sig2TopY = curY + 34;
+        p2.drawSignatures(sig2TopY, vendor.h2Name, currentState.namaPejabat, currentState.nipPejabat, 84);
+        var stream1 = p1.ops.join("\n") + "\n";
+        var stream2 = p2.ops.join("\n") + "\n";
+
+        var page1Res = customLogoJpeg
+          ? "<< /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R /F4 8 0 R >> /XObject << /Im1 11 0 R >> >>"
+          : "<< /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R /F4 8 0 R >> >>";
+
+        var objects = [
+          "<< /Type /Catalog /Pages 2 0 R >>",
+          "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources " + page1Res + " /Contents 9 0 R >>",
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R /F4 8 0 R >> >> /Contents 10 0 R >>",
+          "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+          "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
+          "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique >>",
+          "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique >>",
+          "<< /Length " + stream1.length + " >>\nstream\n" + stream1 + "endstream",
+          "<< /Length " + stream2.length + " >>\nstream\n" + stream2 + "endstream"
+        ];
+
+        var byteChunks = [];
+        var curByteLen = 0;
+        var offsets = [0];
+
+        function pushAscii(str) {
+          var arr = new Uint8Array(str.length);
+          for (var c = 0; c < str.length; c++) {
+            arr[c] = str.charCodeAt(c) & 0xff;
+          }
+          byteChunks.push(arr);
+          curByteLen += arr.length;
+        }
+
+        pushAscii("%PDF-1.4\n");
+        for (var objIdx = 0; objIdx < objects.length; objIdx++) {
+          offsets.push(curByteLen);
+          pushAscii((objIdx + 1) + " 0 obj\n" + objects[objIdx] + "\nendobj\n");
+        }
+
+        if (customLogoJpeg) {
+          offsets.push(curByteLen);
+          pushAscii(
+            "11 0 obj\n<< /Type /XObject /Subtype /Image /Width " + customLogoJpeg.width +
+            " /Height " + customLogoJpeg.height +
+            " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " +
+            customLogoJpeg.bytes.length + " >>\nstream\n"
+          );
+          byteChunks.push(customLogoJpeg.bytes);
+          curByteLen += customLogoJpeg.bytes.length;
+          pushAscii("\nendstream\nendobj\n");
+        }
+
+        var totalObjCount = objects.length + (customLogoJpeg ? 1 : 0);
+        var xrefOffset = curByteLen;
+        pushAscii("xref\n0 " + (totalObjCount + 1) + "\n");
+        pushAscii("0000000000 65535 f \n");
+        for (var offIdx = 1; offIdx < offsets.length; offIdx++) {
+          pushAscii(String(offsets[offIdx]).padStart(10, "0") + " 00000 n \n");
+        }
+        pushAscii("trailer\n<< /Size " + (totalObjCount + 1) + " /Root 1 0 R >>\nstartxref\n" + xrefOffset + "\n%%EOF");
+
+        return new Blob(byteChunks, { type: "application/pdf" });
+      }
+
+      function prepareCustomLogoJpeg(dataUrl) {
+        return new Promise(function (resolve) {
+          if (!dataUrl || dataUrl === DEFAULT_LOGO_SVG) {
+            resolve(null);
+            return;
+          }
+          var img = new Image();
+          img.onload = function () {
+            try {
+              var size = 240;
+              var cvs = document.createElement("canvas");
+              cvs.width = size;
+              cvs.height = size;
+              var ctx = cvs.getContext("2d");
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(0, 0, size, size);
+              var ratio = Math.min(size / (img.naturalWidth || size), size / (img.naturalHeight || size));
+              var dw = (img.naturalWidth || size) * ratio;
+              var dh = (img.naturalHeight || size) * ratio;
+              ctx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+              var jpegUrl = cvs.toDataURL("image/jpeg", 0.92);
+              var bin = atob(jpegUrl.split(",")[1]);
+              var bytes = new Uint8Array(bin.length);
+              for (var b = 0; b < bin.length; b++) {
+                bytes[b] = bin.charCodeAt(b);
+              }
+              resolve({ bytes: bytes, width: size, height: size });
+            } catch (e) {
+              resolve(null);
+            }
+          };
+          img.onerror = function () {
+            resolve(null);
+          };
+          img.src = dataUrl;
+        });
+      }
+
+      window.exportDocumentPDF = function () {
+        window.syncAllFields();
+        var btn = document.getElementById("btnExportPdf");
+        var lbl = document.getElementById("btnExportPdfLabel");
+        if (btn) btn.disabled = true;
+        if (lbl) lbl.textContent = "Membuat PDF...";
+
+        prepareCustomLogoJpeg(state.logoDataUrl)
+          .then(function (customLogoJpeg) {
+            var pdfBlob = createVectorPdfA4(state, customLogoJpeg);
+            var vendor = formatVendorNames(state.namaCV);
+            var safeName = vendor.h1Name.replace(/[^A-Za-z0-9_-]/g, "_");
+            var url = URL.createObjectURL(pdfBlob);
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = "BA_KLARIFIKASI_" + safeName + ".pdf";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+            showToast("File PDF A4 2 halaman berhasil diunduh.");
+          })
+          .catch(function () {
+            showToast("Membuka dialog cetak/simpan PDF A4...", true);
+            window.print();
+          })
+          .finally(function () {
+            if (btn) btn.disabled = false;
+            if (lbl) lbl.textContent = "Export PDF";
+          });
+      };
+
+      /* ===================================================================
+         6. EXPORT WORD (.DOC)
+         =================================================================== */
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      window.exportDocumentWord = function () {
+        try {
+          window.syncAllFields();
+          var vendor = formatVendorNames(state.namaCV);
+          var tglInfo = parseTanggalInfo(state.tanggal);
+          var jamMulaiClean = sanitizeTimeOnly(state.jamMulai, "09.00");
+          var jamSelesaiClean = sanitizeTimeOnly(state.jamSelesai, "15.00");
+
+          var rowsHtml = DEFAULT_ROWS.map(function (r) {
+            return (
+              "<tr>" +
+                "<td style='border:1px solid #000;text-align:center;padding:5px;'>" + escapeHtml(r.no) + "</td>" +
+                "<td style='border:1px solid #000;font-style:italic;padding:5px;'>" + escapeHtml(r.label) + "</td>" +
+                "<td style='border:1px solid #000;text-align:center;padding:5px;'></td>" +
+                "<td style='border:1px solid #000;text-align:center;padding:5px;'></td>" +
+              "</tr>"
+            );
+          }).join("");
+
+          var docHtml =
+            "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>" +
+            "<head><meta charset='utf-8'><title>Berita Acara Klarifikasi</title></head>" +
+            "<body style='font-family:Arial,Helvetica,sans-serif;font-size:10.8pt;color:#000;'>" +
+              "<table style='width:100%;border-bottom:2px solid #000;margin-bottom:14px;'>" +
+                "<tr>" +
+                  "<td style='width:68px;text-align:right;vertical-align:middle;padding-right:6px;'>" +
+                    "<img src='" + state.logoDataUrl + "' width='66' height='66' />" +
+                  "</td>" +
+                  "<td style='text-align:center;vertical-align:middle;'>" +
+                    "<div style='font-size:12.6pt;font-weight:bold;'>" + escapeHtml((state.kopPemkab || "").toUpperCase()) + "</div>" +
+                    "<div style='font-size:11.8pt;font-weight:bold;'>" + escapeHtml((state.kopUnit || "").toUpperCase()) + "</div>" +
+                    "<div style='font-size:9.8pt;font-weight:bold;'>" + escapeHtml((state.kopDinas || "").toUpperCase()) + "</div>" +
+                    "<div style='font-size:11pt;font-weight:bold;'>" + escapeHtml("KAB. BARITO KUALA TAHUN ANGGARAN " + String(state.tahunAnggaran || "2026").trim()) + "</div>" +
+                    "<div style='font-size:8.9pt;'>" + escapeHtml(state.kopAlamat || "") + "</div>" +
+                  "</td>" +
+                "</tr>" +
+              "</table>" +
+              "<div style='text-align:center;margin-bottom:14px;'>" +
+                "<div style='font-size:11.6pt;font-weight:bold;text-decoration:underline;'>BERITA ACARA KLARIFIKASI TEKNIS DAN NEGOSIASI</div>" +
+                "<div style='font-size:10.6pt;'>" + escapeHtml(state.nomorSurat || "") + "</div>" +
+              "</div>" +
+              "<table style='width:100%;margin-bottom:14px;font-size:10.8pt;'>" +
+                "<tr><td style='width:95px;'>Pekerjaan</td><td style='width:14px;'>:</td><td><strong>" + escapeHtml(state.pekerjaan || "") + "</strong></td></tr>" +
+                "<tr><td>Lokasi</td><td>:</td><td>" + escapeHtml(state.lokasi || "") + "</td></tr>" +
+                "<tr><td>Tanggal</td><td>:</td><td>" + escapeHtml(tglInfo.formatted) + "</td></tr>" +
+              "</table>" +
+              "<p style='line-height:1.42;'>Pada hari ini <strong>" + escapeHtml(tglInfo.hari) + "</strong> tanggal <strong>" + escapeHtml(tglInfo.tglTerbilang) +
+              "</strong> bulan <strong>" + escapeHtml(tglInfo.bulan) + "</strong> Tahun <strong>" + escapeHtml(tglInfo.thnTerbilang) +
+              "</strong> pada Jam <strong>" + escapeHtml(jamMulaiClean) + "</strong> WITA sampai dengan jam <strong>" + escapeHtml(jamSelesaiClean) +
+              "</strong> WITA, Pejabat pengadaan untuk pekerjaan <strong>" + escapeHtml(state.pekerjaan || "") +
+              "</strong> Tahun Anggaran " + escapeHtml(state.tahunAnggaran || "") +
+              " yang bertanda tangan dibawah ini hadir dan telah melakukan pembuktian Administrasi yang dihadiri oleh Pejabat Pengadaan Pengadaan dan Penyedia</p>" +
+              "<p style='font-weight:bold;'>Daftar Pembuktian Klarifikasi Terlampir</p>" +
+              "<p style='line-height:1.42;'>Demikian Berita Acara Pembuktian Klarifikasi ini dibuat dalam rangkap 1 (Satu) untuk dipergunakan selanjutnya serta untuk kepentingan administrasi/dokumen kegiatan Pelelangan Ini</p>" +
+              "<table style='width:100%;margin-top:44px;text-align:center;'>" +
+                "<tr>" +
+                  "<td style='width:50%;vertical-align:top;'>" +
+                    "<div style='font-weight:bold;text-transform:uppercase;'>" + escapeHtml(vendor.h1Name) + "</div>" +
+                    "<div style='height:100px;'></div>" +
+                    "<div style='width:220px;margin:0 auto;border-bottom:1.5px solid #000;height:18px;'></div>" +
+                  "</td>" +
+                  "<td style='width:50%;vertical-align:top;'>" +
+                    "<div style='font-weight:bold;'>Pejabat Pengadaan</div>" +
+                    "<div style='height:100px;'></div>" +
+                    "<div style='width:220px;margin:0 auto;border-bottom:1.5px solid #000;font-weight:bold;'>" + escapeHtml(state.namaPejabat || "") + "</div>" +
+                    "<div style='font-size:10pt;margin-top:3px;'>NIP. " + escapeHtml((state.nipPejabat || "").trim()) + "</div>" +
+                  "</td>" +
+                "</tr>" +
+              "</table>" +
+              "<br clear='all' style='page-break-before:always' />" +
+              "<div style='text-align:center;font-size:11.6pt;font-weight:bold;text-decoration:underline;margin-bottom:14px;'>KLARIFIKASI TEKNIS</div>" +
+              "<p style='line-height:1.42;'>Pada hari ini <strong>" + escapeHtml(tglInfo.hari) + "</strong> tanggal <strong>" + escapeHtml(tglInfo.tglTerbilang) +
+              "</strong> bulan <strong>" + escapeHtml(tglInfo.bulan) + "</strong> Tahun <strong>" + escapeHtml(tglInfo.thnTerbilang) +
+              "</strong>, bertempat di " + escapeHtml(state.ruangHal2 || "") +
+              " telah melakukan pembuktian/ Klarifikasi terhadap Dokumen Kualifikasi untuk paket pekerjaan <strong>" + escapeHtml(state.pekerjaan || "") + "</strong></p>" +
+              "<p>dengan hasil sebagai berikut :</p>" +
+              "<table style='width:100%;border-collapse:collapse;font-size:10.2pt;'>" +
+                "<thead>" +
+                  "<tr>" +
+                    "<th style='border:1px solid #000;width:6%;padding:5px;' rowspan='2'>No</th>" +
+                    "<th style='border:1px solid #000;width:38%;padding:5px;' rowspan='2'>Data Kualifikasi yang dibuktikan</th>" +
+                    "<th style='border:1px solid #000;width:36%;padding:4px;'>Badan Usaha</th>" +
+                    "<th style='border:1px solid #000;width:20%;padding:5px;' rowspan='2'>Ket</th>" +
+                  "</tr>" +
+                  "<tr>" +
+                    "<th style='border:1px solid #000;padding:5px 8px;font-weight:bold;'>" + escapeHtml(vendor.h2Name) + "</th>" +
+                  "</tr>" +
+                "</thead>" +
+                "<tbody>" + rowsHtml + "</tbody>" +
+              "</table>" +
+              "<table style='width:100%;margin-top:36px;text-align:center;'>" +
+                "<tr>" +
+                  "<td style='width:50%;vertical-align:top;'>" +
+                    "<div style='font-weight:bold;text-transform:uppercase;'>" + escapeHtml(vendor.h2Name) + "</div>" +
+                    "<div style='height:90px;'></div>" +
+                    "<div style='width:220px;margin:0 auto;border-bottom:1.5px solid #000;height:18px;'></div>" +
+                  "</td>" +
+                  "<td style='width:50%;vertical-align:top;'>" +
+                    "<div style='font-weight:bold;'>Pejabat Pengadaan</div>" +
+                    "<div style='height:90px;'></div>" +
+                    "<div style='width:220px;margin:0 auto;border-bottom:1.5px solid #000;font-weight:bold;'>" + escapeHtml(state.namaPejabat || "") + "</div>" +
+                    "<div style='font-size:10pt;margin-top:3px;'>NIP. " + escapeHtml((state.nipPejabat || "").trim()) + "</div>" +
+                  "</td>" +
+                "</tr>" +
+              "</table>" +
+            "</body></html>";
+
+          var blob = new Blob(["\ufeff", docHtml], { type: "application/msword" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "BA_KLARIFIKASI_" + vendor.h1Name.replace(/[^A-Za-z0-9_-]/g, "_") + ".doc";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+          showToast("File Word (.doc) berhasil diunduh.");
+        } catch (err) {
+          showToast("Gagal mengekspor Word.", true);
+        }
+      };
+
+      /* ===================================================================
+         6. ARSIP LOKAL (LOCALSTORAGE)
+         =================================================================== */
+      function saveDraftSilent() {
+        try {
+          localStorage.setItem(STORAGE_KEY_DRAFT, JSON.stringify(state));
+        } catch (e) {
+          // Abaikan jika penyimpanan penuh
+        }
+      }
+
+      function loadDraftSilent() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY_DRAFT);
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            state = Object.assign(cloneObject(DEFAULT_STATE), parsed);
+            if (!state.logoDataUrl || state.logoDataUrl.indexOf("Q60%20124") !== -1) {
+              state.logoDataUrl = DEFAULT_LOGO_SVG;
+            }
+            if (!Array.isArray(state.rows) || state.rows.length !== 8) {
+              state.rows = cloneObject(DEFAULT_ROWS);
+            }
+          }
+        } catch (e) {
+          state = cloneObject(DEFAULT_STATE);
+        }
+      }
+
+      function readArchives() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY_ARCHIVE);
+          var arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function writeArchives(arr) {
+        try {
+          localStorage.setItem(STORAGE_KEY_ARCHIVE, JSON.stringify(arr));
+        } catch (e) {
+          showToast("Penyimpanan browser penuh.", true);
+        }
+        updateArchiveBadge();
+        renderArchiveList();
+      }
+
+      function updateArchiveBadge() {
+        var list = readArchives();
+        var count = list.length;
+        var badge = document.getElementById("archiveCountBadge");
+        var topBadge = document.getElementById("topArchiveCount");
+        var totalSummary = document.getElementById("archiveTotalSummary");
+        var lastSavedText = document.getElementById("archiveLastSavedText");
+
+        if (badge) badge.textContent = String(count);
+        if (topBadge) topBadge.textContent = String(count);
+        if (totalSummary) totalSummary.textContent = count + " berkas";
+        if (lastSavedText) {
+          if (count > 0 && list[0] && list[0].savedAt) {
+            lastSavedText.textContent = "Terakhir disimpan: " + list[0].savedAt;
+          } else {
+            lastSavedText.textContent = "Siap menyimpan data arsip";
+          }
+        }
+      }
+
+      window.saveArchiveRecord = function (notifyUser) {
+        readStateFromInputs();
+        var list = readArchives();
+        var tglInfo = parseTanggalInfo(state.tanggal);
+        var vendor = formatVendorNames(state.namaCV);
+        var savedStamp = new Date().toLocaleString("id-ID", {
+          day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+        });
+
+        var record = {
+          id: "rec_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+          savedAt: savedStamp,
+          dateLabel: tglInfo.formatted,
+          payload: cloneObject(state)
+        };
+
+        list.unshift(record);
+        writeArchives(list);
+        if (notifyUser !== false) {
+          showToast("Arsip disimpan: " + vendor.h2Name);
+        }
+      };
+
+      window.openArchiveBar = function () {
+        var sb = document.getElementById("editorSidebar");
+        if (sb && sb.classList.contains("is-collapsed")) {
+          sb.classList.remove("is-collapsed");
+        }
+
+        var existing = readArchives();
+        if (existing.length === 0) {
+          saveArchiveRecord(false);
+        }
+
+        var archiveSec = document.getElementById("archiveSection");
+        var topBtn = document.getElementById("btnOpenArchiveBar");
+        var searchBox = document.getElementById("archiveSearchBox");
+
+        if (archiveSec) {
+          archiveSec.classList.add("is-highlighted");
+          archiveSec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          setTimeout(function () {
+            if (archiveSec) archiveSec.classList.remove("is-highlighted");
+          }, 1500);
+        }
+
+        if (topBtn) {
+          topBtn.classList.add("is-active");
+          setTimeout(function () {
+            if (topBtn) topBtn.classList.remove("is-active");
+          }, 1500);
+        }
+
+        renderArchiveList();
+        updateArchiveBadge();
+
+        setTimeout(function () {
+          if (searchBox && typeof searchBox.focus === "function") {
+            searchBox.focus();
+          }
+        }, 120);
+      };
+
+      window.renderArchiveList = function () {
+        var container = document.getElementById("archiveListContainer");
+        if (!container) return;
+
+        var searchEl = document.getElementById("archiveSearchBox");
+        var query = searchEl ? searchEl.value.trim().toLowerCase() : "";
+        var list = readArchives();
+
+        var filtered = list.filter(function (item) {
+          if (!query) return true;
+          var p = item.payload || {};
+          var hay = [
+            p.namaCV || "",
+            p.pekerjaan || "",
+            p.nomorSurat || "",
+            item.dateLabel || "",
+            item.savedAt || ""
+          ].join(" ").toLowerCase();
+          return hay.indexOf(query) !== -1;
+        });
+
+        container.innerHTML = "";
+
+        if (filtered.length === 0) {
+          var empty = document.createElement("div");
+          empty.style.fontSize = "11px";
+          empty.style.color = "#9ca3af";
+          empty.style.padding = "6px 2px";
+          empty.textContent = query ? "Arsip tidak ditemukan." : "Belum ada data arsip tersimpan.";
+          container.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach(function (item) {
+          var p = item.payload || {};
+          var vendor = formatVendorNames(p.namaCV || "");
+
+          var card = document.createElement("div");
+          card.className = "archive-item";
+
+          var cvEl = document.createElement("div");
+          cvEl.className = "archive-item-cv";
+          cvEl.textContent = vendor.h2Name;
+
+          var jobEl = document.createElement("div");
+          jobEl.className = "archive-item-job";
+          jobEl.textContent = p.pekerjaan || "-";
+
+          var metaEl = document.createElement("div");
+          metaEl.className = "archive-item-meta";
+          metaEl.textContent = (item.dateLabel || "") + " • " + (item.savedAt || "");
+
+          var actions = document.createElement("div");
+          actions.className = "archive-item-actions";
+
+          var btnLoad = document.createElement("button");
+          btnLoad.type = "button";
+          btnLoad.className = "btn-arc btn-arc-load";
+          btnLoad.textContent = "Muat";
+          btnLoad.onclick = function () {
+            loadArchiveById(item.id);
+          };
+
+          var btnDup = document.createElement("button");
+          btnDup.type = "button";
+          btnDup.className = "btn-arc btn-arc-dup";
+          btnDup.textContent = "Duplikat";
+          btnDup.onclick = function () {
+            duplicateArchiveById(item.id);
+          };
+
+          var btnDel = document.createElement("button");
+          btnDel.type = "button";
+          btnDel.className = "btn-arc btn-arc-del";
+          btnDel.textContent = "Hapus";
+          btnDel.onclick = function () {
+            deleteArchiveById(item.id);
+          };
+
+          actions.appendChild(btnLoad);
+          actions.appendChild(btnDup);
+          actions.appendChild(btnDel);
+
+          card.appendChild(cvEl);
+          card.appendChild(jobEl);
+          card.appendChild(metaEl);
+          card.appendChild(actions);
+          container.appendChild(card);
+        });
+      };
+
+      function loadArchiveById(id) {
+        var list = readArchives();
+        var found = list.find(function (item) { return item.id === id; });
+        if (!found || !found.payload) return;
+
+        state = Object.assign(cloneObject(DEFAULT_STATE), cloneObject(found.payload));
+        if (!Array.isArray(state.rows) || state.rows.length !== 8) {
+          state.rows = cloneObject(DEFAULT_ROWS);
+        }
+        writeStateToInputs();
+        window.syncAllFields();
+        showToast("Arsip dimuat ke editor.");
+      }
+
+      function duplicateArchiveById(id) {
+        var list = readArchives();
+        var found = list.find(function (item) { return item.id === id; });
+        if (!found || !found.payload) return;
+
+        var copyRecord = {
+          id: "rec_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+          savedAt: new Date().toLocaleString("id-ID", {
+            day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+          }),
+          dateLabel: found.dateLabel || "",
+          payload: cloneObject(found.payload)
+        };
+        list.unshift(copyRecord);
+        writeArchives(list);
+        showToast("Arsip diduplikasi.");
+      }
+
+      function deleteArchiveById(id) {
+        var list = readArchives().filter(function (item) { return item.id !== id; });
+        writeArchives(list);
+        showToast("Arsip dihapus.");
+      }
+
+      /* ===================================================================
+         8. INISIALISASI AWAL
+         =================================================================== */
+      document.addEventListener("DOMContentLoaded", function () {
+        loadDraftSilent();
+        writeStateToInputs();
+        window.syncAllFields();
+        updateArchiveBadge();
+        renderArchiveList();
+      });
+    })();
+  </script>
+
+</body></html>
