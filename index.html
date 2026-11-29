@@ -1166,6 +1166,7 @@
       }
     }
   </style>
+
 </head>
 <body>
   <div class="app-shell">
@@ -1176,7 +1177,7 @@
       <div class="sidebar-header">
         <div>
           <div class="sidebar-title">Editor Berita Acara Klarifikasi</div>
-          <div class="sidebar-subtitle">Sinkronisasi Otomatis &amp; Arsip Lokal</div>
+          <div class="sidebar-subtitle">Sinkronisasi Otomatis &amp; Arsip Supabase</div>
         </div>
         <button type="button" class="btn-mini btn-mini-secondary" onclick="toggleSidebar(true)">Sembunyikan</button>
       </div>
@@ -2723,6 +2724,46 @@
         }
       }
 
+      var archivePin = null;
+      var endpoint = "https://exuxwgcnhuwsokyuoefk.supabase.co/functions/v1/arsip-klarifikasi";
+      async function archiveRequest(action, fields) {
+        if (!archivePin) archivePin = prompt("Masukkan kode akses arsip Supabase:");
+        if (!archivePin) throw new Error("Kode akses belum dimasukkan");
+        var response = await fetch(endpoint, {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(Object.assign({}, fields || {}, {action: action, pin: archivePin}))
+        });
+        var result = await response.json();
+        if (response.status === 403) archivePin = null;
+        if (!response.ok || !result.success) throw new Error(result.error || "Permintaan gagal");
+        return result.data;
+      }
+      async function uploadArchive(record) {
+        try {
+          var rows = await archiveRequest("save", {
+            nama_paket: record.payload.pekerjaan || "",
+            nomor_surat: record.payload.nomorSurat || "", data: record
+          });
+          if (!rows || !rows[0] || !rows[0].id) throw new Error("ID arsip tidak diterima");
+          var list = readArchives();
+          list.forEach(function(x) { if (x.id === record.id) x.cloudId = rows[0].id; });
+          writeArchives(list);
+          showToast("Arsip tersimpan di Supabase.");
+        } catch(e) { showToast("Arsip lokal tersimpan; Supabase gagal: " + e.message, true); }
+      }
+      async function refreshCloud() {
+        try {
+          var rows = await archiveRequest("list");
+          var list = readArchives();
+          (rows || []).forEach(function(row) {
+            if (!row.data || !row.data.payload || !row.data.id) return;
+            var record = Object.assign({}, row.data, {cloudId: row.id});
+            var i = list.findIndex(function(x) { return x.id === record.id; });
+            if (i < 0) list.push(record); else list[i] = record;
+          });
+          writeArchives(list);
+        } catch(e) { showToast("Arsip online belum tersedia: " + e.message,true); }
+      }
       function readArchives() {
         try {
           var raw = localStorage.getItem(STORAGE_KEY_ARCHIVE);
@@ -2773,7 +2814,7 @@
         });
 
         var record = {
-          id: "rec_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+          id: crypto.randomUUID(),
           savedAt: savedStamp,
           dateLabel: tglInfo.formatted,
           payload: cloneObject(state)
@@ -2781,9 +2822,7 @@
 
         list.unshift(record);
         writeArchives(list);
-        if (notifyUser !== false) {
-          showToast("Arsip disimpan: " + vendor.h2Name);
-        }
+        uploadArchive(record);
       };
 
       window.openArchiveBar = function () {
@@ -2792,10 +2831,7 @@
           sb.classList.remove("is-collapsed");
         }
 
-        var existing = readArchives();
-        if (existing.length === 0) {
-          saveArchiveRecord(false);
-        }
+        refreshCloud();
 
         var archiveSec = document.getElementById("archiveSection");
         var topBtn = document.getElementById("btnOpenArchiveBar");
@@ -2937,7 +2973,7 @@
         if (!found || !found.payload) return;
 
         var copyRecord = {
-          id: "rec_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+          id: crypto.randomUUID(),
           savedAt: new Date().toLocaleString("id-ID", {
             day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
           }),
@@ -2946,10 +2982,16 @@
         };
         list.unshift(copyRecord);
         writeArchives(list);
-        showToast("Arsip diduplikasi.");
+        uploadArchive(copyRecord);
       }
 
-      function deleteArchiveById(id) {
+      async function deleteArchiveById(id) {
+        if (!confirm("Hapus arsip ini?")) return;
+        var record = readArchives().find(function(x) { return x.id === id; });
+        if (record && record.cloudId) {
+          try { await archiveRequest("delete", {id: record.cloudId}); }
+          catch(e) { showToast("Gagal menghapus arsip online: " + e.message,true); return; }
+        }
         var list = readArchives().filter(function (item) { return item.id !== id; });
         writeArchives(list);
         showToast("Arsip dihapus.");
